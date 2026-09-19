@@ -1,0 +1,101 @@
+# =====================================================
+# AI Learning Helper — 根目录 .gitignore
+# 子目录 backend/ frontend/ 各有自己的 .gitignore，
+# 这里覆盖：依赖产物、构建输出、密钥、运行时文件、
+# 编辑器/系统文件、以及知识库原始资料（按需取消注释）。
+# =====================================================
+
+# ---- 依赖 ----
+node_modules/
+**/node_modules/
+
+# ---- 构建产物 ----
+dist/
+dist-ssr/
+build/
+**/dist/
+**/build/
+**/showcase-dist/
+
+# ---- 密钥 / 环境变量 ----
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# ---- 日志 ----
+logs/
+**/logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ---- 运行时 PID / 临时目录（start.sh 产物）----
+.run/
+*.pid
+*.pid.lock
+
+# ---- 缓存 ----
+.cache/
+.cache_*/
+.eslintcache
+.stylelintcache
+.parcel-cache/
+.vite/
+.turbo/
+.tsbuildinfo
+**/.tsbuildinfo
+
+# ---- 测试 / 覆盖率 ----
+coverage/
+**/coverage/
+*.lcov
+
+# ---- 编辑器 / IDE ----
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json.example
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.sublime-workspace
+*.sublime-project
+
+# ---- 操作系统 ----
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# ---- 临时文件 ----
+*.tmp
+*.bak
+*.orig
+*~
+
+# ---- 知识库原始资料（体积大，按需提交）----
+# 默认忽略 PPTX/PDF 等课件源文件。如确需入库，请用 git add -f 显式添加
+knowledge/*.pptx
+knowledge/*.ppt
+knowledge/*.pdf
+knowledge/*.doc
+knowledge/*.docx
+knowledge/*.key
+
+# ---- Claude Code 工作区（个人配置，按需保留）----
+.claude/
+
+# ---- Skill 集中包（多工具共享 ui-ux-pro-max 等技能的物理存放地）----
+.skills/
