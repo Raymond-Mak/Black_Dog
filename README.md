@@ -139,24 +139,6 @@ flowchart TD
 
 前端开发服务器将 `/api/*` 代理到 `http://localhost:3001`。后端统一封装 LLM Provider，业务服务不直接拼接远程请求。
 
-## 真实 GLM 验证
-
-2026-09-18 完成了一次严格限额的真实闭环验证：
-
-| 项目 | 结果 |
-|---|---|
-| API | `https://open.bigmodel.cn/api/paas/v4` |
-| 模型 | `glm-5.3-flash` |
-| 输入资料 | 566 字“动态规划 · 状态与转移” |
-| 成功流程请求数 | 4 次 |
-| Thinking Map | Stage 2 过滤后保留 2 个分支 |
-| Quiz | 2 道真实生成的选择题 |
-| 提交结果 | 10 / 20，得分率 50% |
-| LearnerProfile | 分支掌握度 45%，识别 2 个薄弱概念 |
-| 接入与诊断总成本 | 约 ¥0.06；以平台最终账单为准 |
-
-本次验证同时暴露并修复了两个真实兼容问题：模型可能把 JSON 放入 `answer` 字符串包装中；短资料不一定能稳定产生 3 个以上高质量分支。当前解析器会自动解包，Map 校验也允许“少而可靠”的有效分支继续进入闭环。
-
 ## 快速开始
 
 ### 环境要求
@@ -322,36 +304,6 @@ black-dog-release/
 ├── start.sh
 └── start.bat
 ```
-
-## 构建验证
-
-```bash
-cd backend
-npm run typecheck
-npm run build
-
-cd ../frontend
-npm run build
-```
-
-当前展示版本已通过：
-
-- Backend TypeScript typecheck；
-- Backend production build；
-- Frontend production build；
-- `glm-5.3-flash` 真实 Map → Plan → Quiz → Submit → Profile 闭环；
-- 文本型 PDF 上传 → 原件流式读取 → Reader 标注持久化 API；
-- 浏览器桌面端三栏 Reader 的真实文字选择与按需翻译交互；
-- 桌面端真实页面交互与截图验收。
-
-## 技术评审注意事项
-
-- SQLite 适合本地和单实例部署；水平扩展前应迁移到服务型数据库。
-- `GLM_MAX_REQUESTS_PER_PROCESS` 只保护单进程，不是账号级预算系统。
-- 当前前端主包压缩前约 651 KB；生产发布前可按页面做动态导入与代码分包。
-- PDF Reader 暂不支持扫描型 PDF；扫描 PDF 和大量图片会显著增加视觉模型调用量，建议先用本地 OCR / `pdftotext` 过滤后再进入阅读器。
-- LLM 输出虽经过结构校验和业务规则兜底，仍需在高风险教育评测场景加入人工抽检。
-- 在线展示版用于项目演示，不包含真实后端写入能力；完整能力请按快速开始在本地运行。
 
 ## 进一步阅读
 
