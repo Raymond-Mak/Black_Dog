@@ -159,28 +159,10 @@ npm ci --prefix frontend
 ### 2. 配置环境变量
 
 ```bash
-cp backend/.env.example backend/.env.local
+cp backend/.env.example backend/.env
 ```
 
-编辑 `backend/.env.local`：
-
-```dotenv
-LLM_PROVIDER=glm
-BIGMODEL_API_KEY=YOUR_BIGMODEL_API_KEY
-BIGMODEL_BASE_URL=https://open.bigmodel.cn/api/paas/v4
-BIGMODEL_CHAT_MODEL=glm-5.3-flash
-BIGMODEL_VISION_MODEL=glm-5.3-flash
-
-# 低余额调试建议
-GLM_MAX_RETRIES=0
-GLM_MAX_REQUESTS_PER_PROCESS=4
-GLM_MAX_OUTPUT_TOKENS=4096
-GLM_REASONING_EFFORT=low
-```
-
-环境变量优先级为：系统环境变量 > `backend/.env.local` > `backend/.env`。`.env*` 已被 Git 忽略，禁止把真实 Key 写进 README、截图或提交记录。
-
-不配置 `BIGMODEL_API_KEY` 时，LLM 路径自动降级到 mock，仍可跑通 UI 和数据闭环。
+自行编辑 `backend/.env`，目前只支持 deepseek 和 GLM：
 
 ### 3. 启动
 
