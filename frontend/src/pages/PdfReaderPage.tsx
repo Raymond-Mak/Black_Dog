@@ -4,7 +4,7 @@ import * as pdfjsLib from "pdfjs-dist";
 import workerSrc from "pdfjs-dist/build/pdf.worker.mjs?url";
 import type { PDFDocumentProxy, PDFPageProxy, PageViewport } from "pdfjs-dist";
 import { api } from "../api/client";
-import { MarkdownBlock } from "../components/learning/markdown";
+import { InlineMarkdown, MarkdownBlock } from "../components/learning/markdown";
 import { Alert, EmptyState, Icon, Spinner } from "../components/ui";
 import type {
   Material,
@@ -537,7 +537,7 @@ function PdfPage({
       >
         <canvas ref={canvasRef} />
         <div className="pdf-marker-layer" aria-hidden="true">
-          {items.flatMap((item) => item.rects.map((rect, index) => (
+          {items.filter((item) => item.kind === "annotation").flatMap((item) => item.rects.map((rect, index) => (
             <span
               key={`${item.id}-${index}`}
               className={`pdf-marker pdf-marker-${item.kind}`}
@@ -598,7 +598,7 @@ function TranslationPane({
                 lineHeight: item.typography.lineHeight,
               }}
             >
-              {item.translation}
+              <InlineMarkdown content={item.translation ?? ""} />
             </div>
           </article>
         ))}
@@ -618,7 +618,7 @@ function ReaderTutor({
     {
       id: "welcome",
       role: "assistant",
-      content: "选中左侧原文后，可以让我解释术语、梳理论证，或说明这段话在论文中的作用。",
+      content: "可以直接问我这份文档的任何问题，黑狗会结合全文回答；选中某段原文再问，黑狗会优先围绕这段展开。",
     },
   ]);
   const [input, setInput] = useState("");
@@ -668,7 +668,7 @@ function ReaderTutor({
     <aside className="reader-pane reader-tutor-pane" aria-label="Black Dog 阅读助教">
       <div className="reader-tutor-header">
         <img src={`${import.meta.env.BASE_URL}black-dog-face.png`} alt="" />
-        <div><strong>Black Dog</strong><span>阅读助教 · 基于当前选区</span></div>
+        <div><strong>Black Dog</strong><span>阅读助教 · 基于全文</span></div>
         <i className="reader-online-dot" title="在线" />
       </div>
       {selectionPreview && (
@@ -684,7 +684,7 @@ function ReaderTutor({
             <MarkdownBlock content={message.content} />
           </div>
         ))}
-        {busy && <div className="reader-chat-message assistant"><span>黑狗</span><Spinner label="思考中" /> 正在阅读选区…</div>}
+        {busy && <div className="reader-chat-message assistant"><span>黑狗</span><Spinner label="思考中" /> 正在阅读全文…</div>}
       </div>
       <div className="reader-tutor-quick">
         <button className="secondary" disabled={!activeSelection || busy} onClick={() => void send("解释这段话的核心意思")}>解释这段</button>
@@ -694,7 +694,7 @@ function ReaderTutor({
         <textarea
           value={input}
           onChange={(event) => setInput(event.target.value)}
-          placeholder={activeSelection ? "针对选中段落提问…" : "先选择左侧原文，或直接提问…"}
+          placeholder={activeSelection ? "针对选中段落提问…" : "直接提问，黑狗会结合全文回答…"}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
               event.preventDefault();

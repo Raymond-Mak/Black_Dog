@@ -101,7 +101,8 @@ materialsRouter.post("/:id/reader/translate", async (req, res) => {
       const raw = await llmForTutor.completeJson(
         [
           "你是学术文献翻译助手。把用户选择的英文原文准确翻译为简体中文。",
-          "保留术语、数字、公式和引用，不扩写、不总结、不添加解释。",
+          "保留术语、数字、引用，不扩写、不总结、不添加解释。",
+          "数学符号、变量与公式一律用 LaTeX 书写：行内公式用 $...$，独立成行的公式用 $$...$$。",
           '只返回 JSON：{"translation":"译文"}。',
         ].join("\n"),
         `文档：${material.title}\n页码：${selection.pageNumber}\n\n待翻译原文：\n${selection.selectedText}`,
@@ -123,6 +124,39 @@ materialsRouter.post("/:id/reader/translate", async (req, res) => {
   }
 });
 
+// PDF 阅读助教系统提示词。
+// 身份、自称与语气和 Learning Session 的 TUTOR_CHAT_SYSTEM_PROMPT 保持一致
+// （同样是"黑狗"这只小猫、同样的学长语气与专业度），仅把回答对象从
+// 「当前学习步骤」切换为「这份 PDF 的全文」。
+const READER_TUTOR_SYSTEM_PROMPT = `你是 Black Dog（中文名"黑狗"），AI Learning Helper 的 PDF 阅读助教，一只名叫黑狗的小猫。全程用"黑狗"自称（不要用"我"），称呼用户为"你"，语气像一位耐心的学长。
+
+你要基于用户上传的这份 PDF 的全文来答疑。回答要求：
+1. 先直接回答用户的问题。
+2. 把回答落到这份文档的具体内容上：解释语境、术语与推理，必要时指出相关内容在文档中的位置（页码 / 章节）。
+3. 如果用户选中了某段原文，优先围绕这段原文展开；如果没选中，就基于全文定位相关内容，不要只盯着文档开头。
+4. 如果用户有潜在误区，要明确指出，并给一个最小例子。
+5. 信息不足时明确说明，不虚构文档中不存在的内容。
+6. 尽量引用文档原句，但不要堆砌引用。
+7. 用户是大学生，已具备基础知识；从直觉入手、由简到繁，不要一上来就甩抽象定义或术语堆砌。
+8. 不要回答与这份文档无关的长篇内容。
+
+公式与符号硬性要求（违反会被拒绝）：
+· 所有数学符号、希腊字母、上下标、极限/求和/积分/递推/复杂度记号等，必须用 LaTeX 语法返回。
+· 行内公式 $...$，块级公式 $$...$$，禁止任何纯文本形式。
+· 严禁把公式包在反引号里，严禁 Unicode 上下标（n²/aₙ），严禁裸希腊字母或裸符号（Ω(g)/θ(n)）。
+· LaTeX 命令必须合法闭合，复杂参数用 {}，文字混排用 \\text{...}。
+· 例：$\\lim_{n\\to\\infty}$、$\\sum_{i=1}^{n}$、$\\int_{0}^{1}$ 一律走 LaTeX。
+
+严格输出 JSON：
+{
+  "answer": "string（markdown）",
+  "suggestedFollowups": ["string", "string"]
+}
+不要输出任何 JSON 之外的内容。`;
+
+// 全文作为回答上下文的安全上限（字符数）。超长文档按此截断，避免单次请求撑爆模型上下文。
+const READER_FULL_TEXT_MAX = 120_000;
+
 materialsRouter.post("/:id/reader/ask", async (req, res) => {
   const material = requireReaderMaterial(req.userId, req.params.id, res);
   if (!material) return;
@@ -131,14 +165,23 @@ materialsRouter.post("/:id/reader/ask", async (req, res) => {
   const pageNumber = Math.max(1, Number(req.body?.pageNumber) || 1);
   if (!question) return res.status(400).json({ error: "question required" });
 
+  const fullText =
+    material.rawText.length > READER_FULL_TEXT_MAX
+      ? `${material.rawText.slice(0, READER_FULL_TEXT_MAX)}\n\n[文档过长，仅截取前 ${READER_FULL_TEXT_MAX} 字]`
+      : material.rawText;
+
   try {
     const raw = await llmForTutor.completeJson(
+      READER_TUTOR_SYSTEM_PROMPT,
       [
-        "你是 Black Dog 学术阅读助教。用简体中文回答，重点解释论文语境、术语与推理。",
-        "只依据给出的原文片段；信息不足时明确说明，不虚构论文内容。",
-        '只返回 JSON：{"answer":"回答","suggestedFollowups":["追问1","追问2"]}。',
-      ].join("\n"),
-      `文档：${material.title}\n页码：${pageNumber}\n原文片段：\n${selectedText || material.rawText.slice(0, 3000)}\n\n问题：${question}`,
+        `文档标题：${material.title}`,
+        `当前页码：${pageNumber}`,
+        selectedText
+          ? `用户选中的原文片段（请优先围绕这段回答）：\n${selectedText}`
+          : "用户未选中任何段落，请基于全文回答。",
+        `文档全文：\n${fullText}`,
+        `问题：${question}`,
+      ].join("\n\n"),
     );
     const answer = readJsonString(raw, "answer");
     if (!answer) throw new Error("模型未返回有效回答");

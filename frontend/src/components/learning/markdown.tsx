@@ -81,6 +81,21 @@ export function MarkdownBlock({ content }: { content: string }) {
   }
 }
 
+/**
+ * 行内 Markdown 渲染（无块级包裹、无 <p> 边距）：
+ * 用于译文这类需要保留外层排版（字体/字号/行高）的场景。
+ * 仅把 $...$ / $$...$$ / \(...\) / \[...\] 渲染为 KaTeX，
+ * 其余保留行内格式（代码、加粗、斜体、链接）。
+ */
+export function InlineMarkdown({ content }: { content: string }) {
+  try {
+    return <>{renderInline(content ?? "")}</>;
+  } catch (e) {
+    console.warn("[InlineMarkdown] render failed, fallback to text:", e);
+    return <>{content ?? ""}</>;
+  }
+}
+
 // ---------------- Block AST ----------------
 type Block =
   | { kind: "math"; tex: string }
