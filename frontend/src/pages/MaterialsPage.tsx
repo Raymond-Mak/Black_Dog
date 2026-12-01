@@ -50,6 +50,7 @@ export default function MaterialsPage() {
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const importRef = useRef<HTMLDetailsElement>(null);
 
   // ---- folder ops ----
   const reloadFolders = useCallback(async () => {
@@ -168,7 +169,7 @@ export default function MaterialsPage() {
           updateAt(prev, idx, {
             status: "done",
             chars: r.chars,
-            message: `完成：${r.chars} 字 (via ${r.method})` +
+            message: `完成：已提取 ${r.chars} 字` +
               (r.warnings.length ? ` · ${r.warnings.join("; ")}` : ""),
           }),
         );
@@ -204,7 +205,19 @@ export default function MaterialsPage() {
         : folders.find((f) => f.id === activeFolder)?.name ?? "—";
 
   return (
-    <div className="tm-layout">
+    <div className="materials-page">
+      <PageHeader
+        title={`课程资料 · ${activeLabel}`}
+        subtitle="选择资料开始阅读，或整理成知识地图，进入分步学习。"
+        actions={<button onClick={() => {
+          if (importRef.current) {
+            importRef.current.open = true;
+            importRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+            importRef.current.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+          }
+        }}><Icon name="plus" size={16} /> 添加资料</button>}
+      />
+      <div className="tm-layout">
       {/* ---- 左侧文件夹侧边栏 ---- */}
       <aside className="tm-folders">
         <div className="row" style={{ justifyContent: "space-between", padding: "0 4px 8px" }}>
@@ -254,18 +267,99 @@ export default function MaterialsPage() {
             style={{ width: "100%", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}
           >
             <Icon name="map" size={14} />
-            Thinking Map
+            前往知识地图
           </button>
         </div>
       </aside>
 
       {/* ---- 右侧主内容 ---- */}
       <section className="tm-content">
-        <PageHeader
-          title={`Materials · ${activeLabel}`}
-          subtitle="上传本地文件或粘贴课程资料，按文件夹分类，作为生成 Thinking Map 的知识来源。"
-        />
 
+        {/* 列表 */}
+        {(materials.length > 0 || materialsLoading || materialsError) && (
+        <div className="card">
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <h3 style={{ margin: 0 }}>已上传资料（{materials.length}）</h3>
+            {materialsLoading && <span className="muted"><Spinner label="加载中" /> 加载中...</span>}
+          </div>
+          {materialsError && (
+            <div style={{ marginTop: 8 }}>
+              <Alert tone="warn">后端不可用：{materialsError}</Alert>
+            </div>
+          )}
+          {!materialsLoading && materials.length === 0 ? (
+            <div style={{ marginTop: 12 }}>
+              <EmptyState
+                icon="materials"
+                title="暂无资料"
+                hint="上传文件或粘贴课程正文。"
+              />
+            </div>
+          ) : materials.length > 0 ? (
+            <ul className="clean" style={{ marginTop: 12 }}>
+              {materials.map((m) => (
+                <li key={m.id} className="material-row">
+                  <div className="material-row-title">
+                    <strong>{m.title}</strong>
+                    <span className="muted" style={{ marginLeft: 8 }}>
+                      [{m.type}] · {m.rawText.length} 字
+                    </span>
+                    {m.folderId && (
+                      <span className="tag" style={{ marginLeft: 6, fontSize: 11 }}>
+                        {folders.find((f) => f.id === m.folderId)?.name ?? "—"}
+                      </span>
+                    )}
+                  </div>
+                  <div className="material-actions">
+                    {m.type === "pdf" && (
+                      <button
+                        type="button"
+                        disabled={!m.hasSourceFile || !m.readerSupported}
+                        onClick={() => navigate(`/reader/${m.id}`)}
+                        title={m.readerSupported
+                          ? "进入三栏 PDF Reader"
+                          : "当前 Reader 只支持带原生文字层的 PDF"}
+                        style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                      >
+                        <Icon name="book" size={14} /> 阅读
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => handleMoveMaterial(m)}
+                      style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12 }}
+                      title="移动到文件夹"
+                    >
+                      <Icon name="folder" size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => setPreview(m)}
+                      style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                    >
+                      <Icon name="eye" size={14} /> 预览
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => handleDelete(m.id)}
+                      style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                    >
+                      <Icon name="trash" size={14} /> 删除
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+        )}
+
+        <details ref={importRef} className="card material-import" open={!materialsLoading && materials.length === 0}>
+          <summary>添加资料 <span className="muted">上传文件或粘贴课程正文</span></summary>
+          <div className="details-content">
         {/* 上传 */}
         <div
           className={`card dropzone${dragOver ? " active" : ""}`}
@@ -327,7 +421,7 @@ export default function MaterialsPage() {
 
         {/* 录入 */}
         <div className="card">
-          <h3>录入 / 粘贴资料</h3>
+          <h3>粘贴课程正文</h3>
           <div className="field">
             <label htmlFor="m-title">标题</label>
             <input
@@ -354,95 +448,9 @@ export default function MaterialsPage() {
           </div>
         </div>
 
-        {/* 列表 */}
-        <div className="card">
-          <div className="row" style={{ justifyContent: "space-between" }}>
-            <h3 style={{ margin: 0 }}>已上传资料（{materials.length}）</h3>
-            {materialsLoading && <span className="muted"><Spinner label="加载中" /> 加载中...</span>}
+
           </div>
-          {materialsError && (
-            <div style={{ marginTop: 8 }}>
-              <Alert tone="warn">后端不可用：{materialsError}</Alert>
-            </div>
-          )}
-          {!materialsLoading && materials.length === 0 ? (
-            <div style={{ marginTop: 12 }}>
-              <EmptyState
-                icon="materials"
-                title="暂无资料"
-                hint="上传文件或粘贴课程正文。"
-              />
-            </div>
-          ) : materials.length > 0 ? (
-            <ul className="clean" style={{ marginTop: 12 }}>
-              {materials.map((m) => (
-                <li
-                  key={m.id}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 12,
-                    padding: "6px 0",
-                    borderBottom: "1px solid var(--border)",
-                  }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <strong>{m.title}</strong>
-                    <span className="muted" style={{ marginLeft: 8 }}>
-                      [{m.type}] · {m.rawText.length} 字
-                    </span>
-                    {m.folderId && (
-                      <span className="tag" style={{ marginLeft: 6, fontSize: 11 }}>
-                        {folders.find((f) => f.id === m.folderId)?.name ?? "—"}
-                      </span>
-                    )}
-                  </div>
-                  <div className="row">
-                    {m.type === "pdf" && (
-                      <button
-                        type="button"
-                        disabled={!m.hasSourceFile || !m.readerSupported}
-                        onClick={() => navigate(`/reader/${m.id}`)}
-                        title={m.readerSupported
-                          ? "进入三栏 PDF Reader"
-                          : "当前 Reader 只支持带原生文字层的 PDF"}
-                        style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-                      >
-                        <Icon name="book" size={14} /> 阅读
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => handleMoveMaterial(m)}
-                      style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12 }}
-                      title="移动到文件夹"
-                    >
-                      📁
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => setPreview(m)}
-                      style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-                    >
-                      <Icon name="eye" size={14} /> 预览
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => handleDelete(m.id)}
-                      style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-                    >
-                      <Icon name="trash" size={14} /> 删除
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
+        </details>
 
         {preview && (
           <div className="card">
@@ -472,6 +480,7 @@ export default function MaterialsPage() {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }

@@ -1,11 +1,18 @@
 // =====================================================
-// Phase 5+ 多模态 LLM client（GLM-5.3-Flash）
+// Phase 5+ 多模态 LLM client（GLM / OpenRouter）
 //  - 用于 .png/.jpg/.pdf 等图片型资料的文本抽取
 //  - OpenAI 兼容：messages[].content 是数组，含 {type:"image_url", image_url:{url:"data:image/png;base64,..."}}
 //  - 强制输出 markdown，方便直接存入 Material.rawText
 //  - 无 API key → 抛错；调用方降级处理
 // =====================================================
 import "./env"; // load .env first
+import { getActiveProvider } from "./index";
+import {
+  createOpenRouterClientFromEnv,
+  DEFAULT_OPENROUTER_MODEL,
+  OpenRouterClient,
+} from "./openrouterClient";
+import type { OpenRouterContentPart } from "./openrouterClient";
 import {
   claimGlmRequestBudget,
   DEFAULT_GLM_BASE_URL,
@@ -26,8 +33,17 @@ export class VisionClient {
   private baseUrl: string;
   private model: string;
   private timeoutMs: number;
+  private openrouter: OpenRouterClient | null;
+  private useOpenRouter: boolean;
 
   constructor() {
+    this.useOpenRouter = getActiveProvider() === "openrouter";
+    this.openrouter = this.useOpenRouter
+      ? createOpenRouterClientFromEnv(
+          process.env.OPENROUTER_VISION_MODEL?.trim() ||
+          process.env.OPENROUTER_CHAT_MODEL?.trim() || DEFAULT_OPENROUTER_MODEL,
+        )
+      : null;
     this.apiKey = process.env.BIGMODEL_API_KEY ?? "";
     this.baseUrl = process.env.BIGMODEL_BASE_URL ?? DEFAULT_GLM_BASE_URL;
     this.model = process.env.BIGMODEL_VISION_MODEL ?? DEFAULT_GLM_MODEL;
@@ -35,12 +51,12 @@ export class VisionClient {
   }
 
   isAvailable(): boolean {
-    return this.apiKey.length > 0;
+    return this.useOpenRouter ? this.openrouter !== null : this.apiKey.length > 0;
   }
 
   async extract({ images, prompt }: VisionRequest): Promise<string> {
     if (!this.isAvailable()) {
-      throw new Error("VisionClient: BIGMODEL_API_KEY 未配置");
+      throw new Error("VisionClient: 请配置 OPENROUTER_API_KEY（OpenRouter）或 BIGMODEL_API_KEY（GLM）");
     }
     if (images.length === 0) {
       throw new Error("VisionClient: 至少需要 1 张图片");
@@ -61,7 +77,6 @@ export class VisionClient {
     batchIdx: number,
     totalBatches: number,
   ): Promise<string> {
-    claimGlmRequestBudget();
     const sys =
       "你是课件与笔记的文字转录助手。用户提供的是他本人的课程幻灯片、讲义、教材页、手写笔记的照片，已授权你把图片中的内容完整转录为 Markdown。\n" +
       "要求：\n" +
@@ -71,15 +86,20 @@ export class VisionClient {
       "4. 必须尽力输出，禁止拒绝、禁止回复“无法提取/无法识别”。若某处模糊或被遮挡，照常转录能看清的部分，仅在该处标注 [模糊]；只有整页确实完全无文字时，再用一两句话概括页面主题。\n" +
       "5. 只输出 Markdown 本身，不要 ```markdown``` 围栏，不要任何前言、解释或导读。";
 
-    const content: unknown[] = [
+    const content: OpenRouterContentPart[] = [
       {
         type: "text",
         text:
           prompt ??
           `请提取图片中的全部内容。${totalBatches > 1 ? `(第 ${batchIdx}/${totalBatches} 批)` : ""}`,
       },
-      ...imgs.map((url) => ({ type: "image_url", image_url: { url } })),
+      ...imgs.map((url): OpenRouterContentPart => ({ type: "image_url", image_url: { url } })),
     ];
+
+    if (this.openrouter) {
+      return this.openrouter.completeText(sys, content);
+    }
+    claimGlmRequestBudget();
 
     const url = `${this.baseUrl.replace(/\/$/, "")}/chat/completions`;
     const controller = new AbortController();

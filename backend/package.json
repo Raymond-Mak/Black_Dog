@@ -8,7 +8,8 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "ingest": "tsx scripts/ingest-knowledge.ts"
+    "ingest": "tsx scripts/ingest-knowledge.ts",
+    "test:openrouter": "tsx --test tests/openrouter.test.ts"
   },
   "dependencies": {
     "@types/bcryptjs": "^2.4.6",
@@ -20,7 +21,8 @@
     "dotenv": "^17.4.2",
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.3",
-    "pdfjs-dist": "^4.0.379"
+    "pdfjs-dist": "^4.0.379",
+    "undici": "^7.30.2"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",

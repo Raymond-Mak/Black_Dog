@@ -356,7 +356,12 @@ export function MicroCheckStep({
 }) {
   const p = step.payload as Partial<MicroCheckPayload> | undefined;
   const questions = p?.questions ?? [];
-  const [answers, setAnswers] = useState<Record<string, string | number>>({});
+  const [answers, setAnswers] = useState<Record<string, string | number>>(() =>
+    Object.fromEntries(results.map((r) => [
+      r.questionId,
+      Array.isArray(r.userAnswer) ? r.userAnswer.join(" / ") : r.userAnswer,
+    ])),
+  );
 
   const setOne = (qid: string, v: string | number) =>
     setAnswers((prev) => ({ ...prev, [qid]: v }));

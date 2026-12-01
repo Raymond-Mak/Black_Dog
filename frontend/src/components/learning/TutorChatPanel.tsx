@@ -30,6 +30,7 @@ export interface TutorChatPanelProps {
   busy: boolean;
   onSend: (message: string) => void;
   disabled?: boolean;
+  description?: string;
 }
 
 export default function TutorChatPanel({
@@ -37,6 +38,7 @@ export default function TutorChatPanel({
   busy,
   onSend,
   disabled,
+  description = "围绕当前步骤回答 · 基于你的课程资料",
 }: TutorChatPanelProps) {
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -62,7 +64,7 @@ export default function TutorChatPanel({
           <BlackDogAvatar size={18} /> Black Dog · 黑狗
         </h3>
         <span className="muted" style={{ fontSize: 12 }}>
-          围绕当前步骤回答 · 基于你的课程资料
+          {description}
         </span>
       </div>
 

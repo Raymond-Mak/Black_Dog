@@ -8,7 +8,7 @@ import type {
   UserAnswer,
 } from "../types";
 import { api } from "../api/client";
-import { Icon, PageHeader, EmptyState, Alert } from "../components/ui";
+import { Icon, PageHeader, EmptyState } from "../components/ui";
 import { MarkdownBlock } from "../components/learning/markdown";
 import TutorChatPanel from "../components/learning/TutorChatPanel";
 
@@ -25,6 +25,7 @@ export default function ResultPage() {
   // ---- Result 页 Tutor 复盘状态（复用 TutorChatPanel）----
   const [tutorMessages, setTutorMessages] = useState<TutorChatMessage[]>([]);
   const [tutorBusy, setTutorBusy] = useState(false);
+  const [tutorOpen, setTutorOpen] = useState(false);
 
   const reloadTutorMessages = useCallback(async (sid: string) => {
     try {
@@ -88,7 +89,7 @@ export default function ResultPage() {
         <EmptyState
           icon="result"
           title="暂无结果"
-          hint={<>请先完成 <a href="#/quiz">Quiz</a>。</>}
+          hint={<button onClick={() => navigate("/quiz")}>前往答题</button>}
         />
       </div>
     );
@@ -110,107 +111,86 @@ export default function ResultPage() {
         .flatMap((r) => r.targetConcepts),
     ),
   );
-  const recommendations = [
+  const recommendations = Array.from(new Set([
     ...errorConcepts,
     ...(branchStat?.recentWeakConcepts ?? []),
-  ].slice(0, 5);
+  ])).slice(0, 5);
+  const wrongRecords = sessionRecords.filter((r) => r.score < r.totalPoints);
+  const correctRecords = sessionRecords.filter((r) => r.score >= r.totalPoints);
+  const startPractice = () => {
+    sessionStorage.setItem("selectedBranchId", currentSession.branchId);
+    sessionStorage.removeItem("learningRecommendedQuizSetup");
+    navigate("/quiz-setup");
+  };
 
   const questionsById = new Map(currentSession.questions.map((q) => [q.id, q]));
 
   const passTone = ratio >= 0.6 ? "var(--success)" : ratio >= 0.4 ? "var(--warn)" : "var(--danger)";
 
   return (
-    <div>
+    <div className="result-page">
       <PageHeader
-        title="Result 评分结果"
-        subtitle={<>分支：{currentSession.modelName} · Session <span className="mono">{currentSession.id}</span></>}
+        title="本次学习诊断"
+        subtitle={currentSession.modelName}
+        actions={
+          <button className="secondary" aria-expanded={tutorOpen} onClick={() => setTutorOpen((open) => !open)}>
+            <Icon name="tutor" size={16} /> {tutorOpen ? "收起复盘助教" : "和助教复盘"}
+          </button>
+        }
       />
 
-      {/* 两栏布局：左题目详情 / 右 Black Dog 复盘助教
-          两栏同高、各自内部滚动（grid + align-items:stretch + 内层 overflow:auto） */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 380px",
-          gap: "var(--sp-4)",
-          alignContent: "stretch",
-          alignItems: "stretch",
-          height: "calc(100vh - 220px)",
-          minHeight: 500,
-        }}
-      >
-        {/* 左栏：外层固定高度，内层 overflow:auto 滚动 */}
-        <div
-          style={{
-            minWidth: 0,
-            minHeight: 0,
-            height: "100%",
-            overflowY: "auto",
-            paddingRight: 4,
-          }}
-        >
-          <div className="summary-grid">
-            <div className="stat">
-              <div className="label">总分</div>
-              <div className="value">{totalScore} / {totalMax}</div>
-            </div>
-            <div className="stat">
-              <div className="label">得分率</div>
-              <div className="value" style={{ color: passTone }}>{(ratio * 100).toFixed(0)}%</div>
-            </div>
-            <div className="stat">
-              <div className="label">掌握度 (branch)</div>
-              <div className="value">{((branchStat?.overallMastery ?? 0) * 100).toFixed(0)}%</div>
-            </div>
+      <section className="card practice-summary" aria-labelledby="result-diagnosis">
+        <div className="practice-summary-heading">
+          <div>
+            <h3 id="result-diagnosis">{wrongRecords.length > 0 ? `有 ${wrongRecords.length} 道题值得重点复习` : "本轮题目全部答对"}</h3>
+            <p className="muted">{recommendations.length > 0 ? "下一轮从这些概念开始，补上理解中的缺口。" : "可以继续练习，检验对模型的迁移与应用。"} </p>
           </div>
-
-          <h3 className="section-title" style={{ marginTop: 8 }}>题目详情</h3>
-          {sessionRecords.map((r, idx) => (
-            <RecordDetail
-              key={r.id}
-              index={idx}
-              record={r}
-              question={questionsById.get(r.questionId)}
-            />
-          ))}
-
-          <div className="card">
-            <h3>薄弱知识点 & 下一轮推荐</h3>
-            {recommendations.length === 0 ? (
-              <Alert tone="success">本次没有发现薄弱知识点，继续保持！</Alert>
-            ) : (
-              <ul className="clean">
-                {recommendations.map((c) => (
-                  <li key={c}>
-                    <Icon name="alert" size={13} style={{ color: "var(--warn)", verticalAlign: -2, marginRight: 4 }} />
-                    <strong>{c}</strong> — 下一轮建议提升该概念题目的比例
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="row" style={{ marginTop: 12 }}>
-              <button onClick={() => navigate("/quiz-setup")} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <Icon name="refresh" size={16} /> 再来一轮（基于薄弱点）
-              </button>
-              <button
-                className="secondary"
-                onClick={() => navigate("/history")}
-                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-              >
-                <Icon name="history" size={16} /> 查看 History
-              </button>
-            </div>
-          </div>
+          <button onClick={startPractice}>
+            <Icon name="refresh" size={16} /> {recommendations.length > 0 ? "练习薄弱知识点" : "继续练习"}
+          </button>
         </div>
+        {recommendations.length > 0 && (
+          <div className="row" aria-label="建议复习的概念">
+            {recommendations.map((concept) => <span key={concept} className="tag warn">{concept}</span>)}
+          </div>
+        )}
+        <div className="result-metrics">
+          <span>本次得分 <strong>{totalScore} / {totalMax}</strong></span>
+          <span>得分率 <strong style={{ color: passTone }}>{(ratio * 100).toFixed(0)}%</strong></span>
+          {branchStat && <span>累计掌握度 <strong>{(branchStat.overallMastery * 100).toFixed(0)}%</strong></span>}
+          <button className="link-btn" onClick={() => navigate("/history")}>查看学习历史</button>
+        </div>
+      </section>
 
-        {/* 右栏：Black Dog 复盘助教，TutorChatPanel 内部已有 flex/overflow 结构 */}
-        <div style={{ height: "100%", minHeight: 0 }}>
+      <div className={`result-layout${tutorOpen ? " tutor-open" : ""}`}>
+        <section className="result-details" aria-label="答题解析">
+          {wrongRecords.length > 0 && (
+            <>
+              <h3 className="section-title">先看错题与未得满分的题目</h3>
+              {wrongRecords.map((record) => (
+                <RecordDetail key={record.id} index={sessionRecords.indexOf(record)} record={record} question={questionsById.get(record.questionId)} />
+              ))}
+            </>
+          )}
+          {correctRecords.length > 0 && (
+            <details className="card correct-records">
+              <summary>已答对 {correctRecords.length} 题 · 查看答案与解析</summary>
+              <div className="details-content">
+                {correctRecords.map((record) => (
+                  <RecordDetail key={record.id} index={sessionRecords.indexOf(record)} record={record} question={questionsById.get(record.questionId)} />
+                ))}
+              </div>
+            </details>
+          )}
+        </section>
+        {tutorOpen && (
           <TutorChatPanel
             messages={tutorMessages}
             busy={tutorBusy}
             onSend={handleTutorSend}
+            description="围绕本次作答复盘 · 理解错因与解题思路"
           />
-        </div>
+        )}
       </div>
     </div>
   );

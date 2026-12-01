@@ -21,6 +21,7 @@ export default function QuizSetupPage() {
     generatingStage,
     generateError,
     currentPlan,
+    profile,
   } = useAppStore();
   const navigate = useNavigate();
 
@@ -39,6 +40,21 @@ export default function QuizSetupPage() {
     null,
   );
   const [examFocus, setExamFocus] = useState<ExamFocus | null>(null);
+  const [availableMaps, setAvailableMaps] = useState<ThinkingMap[]>([]);
+  const [branchLoadError, setBranchLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api.listMaps().then((maps) => {
+      if (active) setAvailableMaps(maps);
+    }).catch(() => {
+      if (active) setBranchLoadError("暂时无法加载全部知识地图，请刷新后重试。");
+    });
+    return () => { active = false; };
+  }, []);
+  const mapsForSelection = availableMaps.length > 0 ? availableMaps : (thinkingMap.branches.length > 0 ? [thinkingMap] : []);
+  const selectedBranch = mapsForSelection.flatMap((map) => map.branches).find((branch) => branch.id === branchId);
+  const branchProfile = profile.branchStats.find((branch) => branch.branchId === branchId);
 
   useEffect(() => {
     const stored = sessionStorage.getItem("selectedBranchId");
@@ -115,7 +131,7 @@ export default function QuizSetupPage() {
 
   const total = choice + shortAnswer + analysis + calc;
   const tooMany = total > 20;
-  const canSubmit = total > 0 && !tooMany && !!branchId && !generating;
+  const canSubmit = total > 0 && !tooMany && !!selectedBranch && !generating;
 
   const handleGenerate = async () => {
     const ok = await startSession({
@@ -133,24 +149,38 @@ export default function QuizSetupPage() {
   return (
     <div>
       <PageHeader
-        title="Quiz Setup 出题配置"
-        subtitle="选择 Map 分支并指定各题型数量。提交后将由后端生成并通过校验。"
+        title="练习设置"
+        subtitle="确定本轮练习的知识模型，选择难度与题量，然后开始练习。"
       />
+
+      {branchLoadError && <Alert tone="warn">{branchLoadError}</Alert>}
+      {selectedBranch && (
+        <section className="card practice-summary">
+          <h3>本轮练习：{selectedBranch.modelName}</h3>
+          <p>{selectedBranch.coreQuestion}</p>
+          {focusWeakness && (branchProfile?.recentWeakConcepts.length ?? 0) > 0 ? (
+            <div className="row"><span className="muted">优先巩固</span>{branchProfile?.recentWeakConcepts.map((concept) => <span className="tag warn" key={concept}>{concept}</span>)}</div>
+          ) : <p className="muted">覆盖该模型的核心概念，检验理解与应用。</p>}
+        </section>
+      )}
+      {!mapLoading && mapsForSelection.length === 0 && (
+        <Alert tone="info">还没有可练习的知识模型。<button className="link-btn" onClick={() => navigate("/map")}>前往知识地图</button></Alert>
+      )}
 
       {recommend && (
         <div className="card tone-accent">
           <h3 style={{ marginTop: 0, display: "flex", alignItems: "center", gap: 8 }}>
-            <Icon name="sparkles" size={16} /> 已从 Learning Session 带入推荐配置
+            <Icon name="sparkles" size={16} /> 已带入学习后的推荐配置
           </h3>
           <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>
             {recommend.reason}
           </p>
           <div className="row">
             <span className="tag choice">选择 {recommend.choiceCount}</span>
-            <span className="tag blank">填空 {recommend.blankCount}</span>
+            <span className="tag blank">简答 {recommend.blankCount}</span>
             <span className="tag calculation">计算 {recommend.calculationCount}</span>
             <span className="tag">{recommend.difficulty}</span>
-            {recommend.focusWeakness && <span className="tag warn">focusWeakness</span>}
+            {recommend.focusWeakness && <span className="tag warn">优先巩固薄弱概念</span>}
           </div>
           {recommend.focusConcepts.length > 0 && (
             <p style={{ marginTop: 8 }}>
@@ -202,24 +232,28 @@ export default function QuizSetupPage() {
             </div>
           )}
           <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
-            题型与数量已按 examFocus 预填，可微调；后端会严格按本分支的考点大纲片段约束 LLM 出题（严禁超范围）。
+            已根据考试要求预填题型与数量，可在下方微调；题目将围绕本模型的考点生成。
           </p>
         </div>
       )}
 
       <div className="card">
         <div className="field">
-          <label htmlFor="qs-branch">Map Branch</label>
+          <label htmlFor="qs-branch">练习哪个知识模型</label>
           <select
             id="qs-branch"
             value={branchId}
-            onChange={(e) => setBranchId(e.target.value)}
+            onChange={(e) => {
+              setBranchId(e.target.value);
+              setRecommend(null);
+              sessionStorage.removeItem(SS_RECOMMEND);
+            }}
           >
             <option value="">— 请选择分支 —</option>
-            {thinkingMap.branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.modelName}（{b.coreConcepts.join("、")}）
-              </option>
+            {mapsForSelection.map((map) => (
+              <optgroup key={map.id} label={map.title}>
+                {map.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.modelName}</option>)}
+              </optgroup>
             ))}
           </select>
         </div>
@@ -286,10 +320,10 @@ export default function QuizSetupPage() {
                 setDifficulty(e.target.value as DifficultyLevel | "mixed")
               }
             >
-              <option value="easy">easy</option>
-              <option value="medium">medium</option>
-              <option value="hard">hard</option>
-              <option value="mixed">mixed</option>
+              <option value="easy">基础巩固</option>
+              <option value="medium">综合应用</option>
+              <option value="hard">挑战提高</option>
+              <option value="mixed">混合难度</option>
             </select>
           </div>
         </div>
@@ -306,7 +340,7 @@ export default function QuizSetupPage() {
               onChange={(e) => setFocusWeakness(e.target.checked)}
               style={{ width: "auto" }}
             />
-            优先针对薄弱知识点（focusWeakness）
+            优先练习历史薄弱概念
           </label>
         </div>
 
@@ -369,8 +403,8 @@ export default function QuizSetupPage() {
             </div>
             <p className="muted" style={{ fontSize: 12, margin: "8px 0 0" }}>
               {generatingStage === "plan"
-                ? "根据难度与薄弱点规划题目结构（GLM 规划阶段）"
-                : "按计划调用 GLM 逐题生成题目内容（生成阶段）"}
+                ? "根据难度与薄弱概念规划本轮练习"
+                : "正在生成题目，即将进入答题"}
             </p>
           </div>
         )}
@@ -383,10 +417,7 @@ export default function QuizSetupPage() {
 
       {currentPlan && (
         <div className="card">
-          <h3>当前 Question Plan</h3>
-          <div className="meta">
-            id <span className="mono">{currentPlan.id}</span>
-          </div>
+          <h3>本轮练习计划</h3>
           <p>
             <strong>训练目标：</strong>
             {currentPlan.trainingGoal}
@@ -423,12 +454,12 @@ export default function QuizSetupPage() {
             {currentPlan.difficultyMix.medium}/
             {currentPlan.difficultyMix.hard}
           </p>
-          <details open>
+          <details>
             <summary className="muted">
-              展开 plannedItems ({currentPlan.plannedItems.length})
+              查看题目安排（{currentPlan.plannedItems.length}）
               {currentPlan.weakConceptsFromHistory.length > 0 && (
                 <span style={{ color: "var(--danger)", marginLeft: 8 }}>
-                  · 本轮薄弱点占比 ~50%（focusWeakness 生效）
+                  · 优先覆盖历史薄弱概念
                 </span>
               )}
             </summary>
@@ -464,14 +495,7 @@ export default function QuizSetupPage() {
         </div>
       )}
 
-      <div className="card">
-        <h3>提示</h3>
-        <ul className="clean">
-          <li>每类数量 ≥ 0，总题数 &gt; 0，建议 ≤ 20。</li>
-          <li>Phase 2 闭环：前端 POST /api/quiz/plan → POST /api/quiz/generate，题目由后端 mock 生成器产出并通过 §7.2 JSON 校验。</li>
-          <li>focusWeakness 已根据 LearnerProfile 提升 weak 概念的出题比例（约 50%）。</li>
-        </ul>
-      </div>
+      <p className="muted">每类题量可以为 0，总题数需为 1–20。完成作答后可查看错因，并继续强化薄弱概念。</p>
     </div>
   );
 }

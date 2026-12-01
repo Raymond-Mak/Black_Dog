@@ -36,6 +36,11 @@ export default function LearningStepContent({
       return <OverviewStep step={step} />;
     case "model_diagram":
       return <ModelDiagramStep step={step} />;
+    case "visual_diagram":
+      return step.payload && "html" in step.payload &&
+        typeof step.payload.html === "string" && step.payload.html.trim()
+        ? <ModelDiagramStep step={step} />
+        : <ExtensionStep step={step} />;
     case "concept_chain":
       return <ConceptChainStep step={step} />;
     case "core_mechanism":

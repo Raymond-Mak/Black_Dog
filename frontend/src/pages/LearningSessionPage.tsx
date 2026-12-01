@@ -46,8 +46,8 @@ export default function LearningSessionPage() {
   const [submittingMicro, setSubmittingMicro] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [stepSaving, setStepSaving] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [tutorOpen, setTutorOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 1100);
+  const [tutorOpen, setTutorOpen] = useState(() => window.innerWidth >= 1440);
 
   // 直接控制右侧 AI Tutor 的宽度（左侧 .learn-main 用 1fr 自动占剩余空间）
   // 这样拖拽语义直观：把分隔条往左拉 → tutor 变宽、内容变窄；往右拉 → 反之
@@ -77,6 +77,7 @@ export default function LearningSessionPage() {
   }, [bodyEl]);
 
   // tutor 宽度上下限：最小 280；最大 = bodyWidth - 步骤目录 200 - 内容最小 320 - 分隔条 6 - 左右 gap 32
+  const stacked = bodyWidth > 0 && bodyWidth < 1040;
   const minTutor = 280;
   const maxTutor = Math.max(minTutor, bodyWidth - 200 - 320 - 6 - 32);
   const effectiveTutor =
@@ -411,7 +412,7 @@ export default function LearningSessionPage() {
             )}
           </div>
         </div>
-        <div style={{ minWidth: 280 }}>
+        <div className="learn-header-actions">
           <LearningProgressBar session={session} />
           <div className="row" style={{ marginTop: 8, justifyContent: "flex-end", gap: 6 }}>
             <button
@@ -420,13 +421,13 @@ export default function LearningSessionPage() {
               title={sidebarOpen ? "隐藏步骤目录" : "显示步骤目录"}
               aria-label={sidebarOpen ? "隐藏步骤目录" : "显示步骤目录"}
             >
-              <Icon name={sidebarOpen ? "chevron-left" : "chevron-right"} size={14} />
+              <Icon name="menu" size={14} /> 目录
             </button>
             <button
               className="secondary"
               onClick={() => navigate("/map")}
             >
-              ← 返回 Map
+              ← 返回知识地图
             </button>
             <button
               className="icon-btn panel-toggle"
@@ -434,9 +435,10 @@ export default function LearningSessionPage() {
               title={tutorOpen ? "隐藏 AI 讨论" : "显示 AI 讨论"}
               aria-label={tutorOpen ? "隐藏 AI 讨论" : "显示 AI 讨论"}
             >
-              <Icon name={tutorOpen ? "chevron-right" : "chevron-left"} size={14} />
+              <Icon name="tutor" size={14} /> {tutorOpen ? "收起助教" : "问助教"}
             </button>
             <button
+              className={isLast ? "" : "secondary"}
               disabled={
                 completing ||
                 (!microDone && !recommend) ||
@@ -445,11 +447,11 @@ export default function LearningSessionPage() {
               onClick={handleCompleteAndGoQuiz}
               title={
                 !microDone
-                  ? "建议先完成 micro_check 再进入 Quiz"
-                  : "完成学习并进入 Quiz Setup"
+                  ? "请先完成学习检查，再进入练习"
+                  : "完成学习并设置下一轮练习"
               }
             >
-              {completing ? <><Spinner label="处理中" /> 处理中…</> : "完成 → 进入 Quiz"}
+              {completing ? <><Spinner label="处理中" /> 处理中…</> : "完成学习，进入练习"}
             </button>
           </div>
         </div>
@@ -462,10 +464,10 @@ export default function LearningSessionPage() {
       {/* 主体：左 内容 / 右 Tutor，中间竖向分隔条可拖拽 */}
       <div
         ref={setBodyEl}
-        className={`learn-body${!tutorOpen ? " tutor-hidden" : ""}${dragging ? " dragging" : ""}`}
+        className={`learn-body${!tutorOpen ? " tutor-hidden" : ""}${stacked ? " stacked" : ""}${dragging ? " dragging" : ""}`}
         style={
-          tutorOpen
-            ? { gridTemplateColumns: `1fr 6px ${effectiveTutor}px` }
+          tutorOpen && !stacked
+            ? { gridTemplateColumns: `minmax(0, 1fr) 6px ${effectiveTutor}px` }
             : undefined
         }
       >
@@ -490,18 +492,18 @@ export default function LearningSessionPage() {
             {currentStep?.type === "quiz_ready" && recommend && (
               <div className="card tone-accent" style={{ marginTop: 16 }}>
                 <h3 style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <Icon name="sparkles" size={16} /> 推荐 Quiz 配置（基于 micro_check）
+                  <Icon name="sparkles" size={16} /> 根据学习检查推荐的练习
                 </h3>
                 <p className="muted" style={{ fontSize: 13 }}>
                   {recommend.reason}
                 </p>
                 <div className="row">
                   <span className="tag choice">选择 {recommend.choiceCount}</span>
-                  <span className="tag blank">填空 {recommend.blankCount}</span>
+                  <span className="tag blank">简答 {recommend.blankCount}</span>
                   <span className="tag calculation">计算 {recommend.calculationCount}</span>
                   <span className="tag">{recommend.difficulty}</span>
                   {recommend.focusWeakness && (
-                    <span className="tag warn">focusWeakness</span>
+                    <span className="tag warn">优先巩固薄弱概念</span>
                   )}
                 </div>
                 {recommend.focusConcepts.length > 0 && (

@@ -292,7 +292,7 @@ export default function ThinkingMapPage() {
       return;
     }
     if (genMode === "exam" && !examFocus.outline.trim()) {
-      setGenMsg("期末考试模式必须提供非空的考点大纲（outline）。");
+      setGenMsg("请先填写考点大纲，再生成考试复习地图。");
       setGenError(true);
       return;
     }
@@ -390,9 +390,6 @@ export default function ThinkingMapPage() {
   }, [selectedMapId, selectedMap]);
 
   const branches = selectedMap?.branches ?? [];
-  const selectedBranch = selectedBranchId
-    ? branches.find((b) => b.id === selectedBranchId)
-    : null;
 
   const folderName =
     activeFolder === "all"
@@ -422,8 +419,8 @@ export default function ThinkingMapPage() {
   return (
     <div>
       <PageHeader
-        title="Thinking Map"
-        subtitle="按学科文件夹管理你的思维模型 · 一个文件夹可装多份 Map"
+        title={selectedMap?.title ?? "知识地图"}
+        subtitle={selectedMap ? "先理解每个模型要解决的问题，再选择一个开始学习。" : "从课程资料梳理知识结构，选择模型开始分步学习。"}
         actions={
           selectedMap ? (
             <button
@@ -431,7 +428,7 @@ export default function ThinkingMapPage() {
               onClick={() => setSelectedMapId(null)}
               style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
             >
-              <Icon name="chevron-left" size={14} /> 返回 Map 列表
+              <Icon name="chevron-left" size={14} /> 返回知识地图
             </button>
           ) : (
             <button
@@ -504,23 +501,9 @@ export default function ThinkingMapPage() {
                   { label: selectedMap.title },
                 ]}
               />
-              <div className="summary-grid">
-                <div className="stat">
-                  <div className="label">Map 标题</div>
-                  <div className="value" style={{ fontSize: 14, paddingTop: 6 }}>
-                    {selectedMap.title}
-                  </div>
-                </div>
-                <div className="stat">
-                  <div className="label">分支总数</div>
-                  <div className="value">{branches.length}</div>
-                </div>
-                <div className="stat">
-                  <div className="label">已选分支</div>
-                  <div className="value" style={{ fontSize: 14, paddingTop: 6 }}>
-                    {selectedBranch?.modelName ?? "—"}
-                  </div>
-                </div>
+              <div className="map-overview">
+                {selectedMap.description && <p>{selectedMap.description}</p>}
+                <p className="muted">共 {branches.length} 个知识模型 · 推荐先学习，再通过练习检验理解。</p>
               </div>
 
               {branches.map((b) => (
@@ -561,13 +544,37 @@ export default function ThinkingMapPage() {
                 </h3>
               </div>
 
+              {/* Map 卡片列表 */}
+              {maps.length === 0 ? (
+                <div className="empty" style={{ marginTop: 16 }}>
+                  <div className="empty-title">该文件夹还没有 Thinking Map</div>
+                  <div className="empty-hint">
+                    使用下方「从课程资料生成新知识地图」，或切换到其他文件夹。
+                  </div>
+                </div>
+              ) : (
+                <div className="tm-map-grid">
+                  {maps.map((m) => (
+                    <MapCard
+                      key={m.id}
+                      map={m}
+                      folderName={
+                        folders.find((f) => f.id === m.folderId)?.name ?? "未分类"
+                      }
+                      onOpen={() => openMap(m)}
+                      onMove={() => handleMoveMap(m)}
+                      onDelete={() => handleDeleteMap(m)}
+                    />
+                  ))}
+                </div>
+              )}
+
               {/* 生成新 Map */}
-              <div className="card" style={{ marginTop: 12 }}>
-                <h4 style={{ margin: "0 0 4px", display: "flex", alignItems: "center", gap: 8 }}>
-                  <Icon name="sparkles" size={15} /> 从 Materials 生成新 Map
-                </h4>
+              <details className="card map-generator" style={{ marginTop: 16 }} open={maps.length === 0 || generating}>
+                <summary>从课程资料生成新知识地图</summary>
+                <div className="details-content">
                 <p className="muted" style={{ margin: "0 0 8px", fontSize: 13 }}>
-                  调用 GLM 从已上传 Materials 抽取思维模型，放入指定文件夹。无 BIGMODEL_API_KEY 时返回 mock。
+                  选择资料所在的文件夹，梳理核心概念与模型；也可以按考纲生成复习地图。
                 </p>
 
                 {/* Mode 切换器 */}
@@ -653,14 +660,14 @@ export default function ThinkingMapPage() {
                     {generating ? (
                       <>
                         <Spinner label="生成中" />{" "}
-                        {genMode === "exam" ? "黑狗构建考试地图中…" : "LLM 抽取中…"}
+                        {genMode === "exam" ? "黑狗构建考试地图中…" : "梳理知识结构中…"}
                       </>
                     ) : (
                       <>
                         <Icon name="refresh" size={15} />{" "}
                         {genMode === "exam"
-                          ? "生成期末考试 Map"
-                          : "生成 Thinking Map"}
+                          ? "生成考试复习地图"
+                          : "生成知识地图"}
                       </>
                     )}
                   </button>
@@ -676,32 +683,9 @@ export default function ThinkingMapPage() {
                     <ProgressIndicator progress={genProgress} label="Map 生成进度" />
                   </div>
                 )}
-              </div>
+                </div>
+              </details>
 
-              {/* Map 卡片列表 */}
-              {maps.length === 0 ? (
-                <div className="empty" style={{ marginTop: 16 }}>
-                  <div className="empty-title">该文件夹还没有 Thinking Map</div>
-                  <div className="empty-hint">
-                    点击上方「生成 Thinking Map」从课程资料抽取，或切换到其它文件夹。
-                  </div>
-                </div>
-              ) : (
-                <div className="tm-map-grid">
-                  {maps.map((m) => (
-                    <MapCard
-                      key={m.id}
-                      map={m}
-                      folderName={
-                        folders.find((f) => f.id === m.folderId)?.name ?? "未分类"
-                      }
-                      onOpen={() => openMap(m)}
-                      onMove={() => handleMoveMap(m)}
-                      onDelete={() => handleDeleteMap(m)}
-                    />
-                  ))}
-                </div>
-              )}
 
               {/* 文件夹学习顺序（仅真实文件夹、有分支时显示）*/}
               {isRealFolder && (
@@ -946,7 +930,7 @@ function BranchCard({
           </button>
         </div>
       </div>
-      <div className="meta">{b.coreQuestion}</div>
+      <p className="branch-question">{b.coreQuestion}</p>
 
       {expanded && (
         <div style={{ marginTop: 8 }}>

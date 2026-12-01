@@ -168,7 +168,7 @@ async function extractViaVision(
   opts: PdfExtractOptions,
 ): Promise<string> {
   if (!visionClient.isAvailable()) {
-    throw new Error("GLM 视觉不可用（BIGMODEL_API_KEY 未配置）");
+    throw new Error("视觉模型不可用（请配置 OPENROUTER_API_KEY 或 BIGMODEL_API_KEY）");
   }
   const maxPages = opts.maxVisionPages ?? 8;
 

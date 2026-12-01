@@ -162,7 +162,12 @@ payload 字段因 stepType 而异：
     · 所有公式/符号必须走 LaTeX（$...$ 或 $$...$$）
     · 关键节点用 markdown 表格汇总（列：步骤 | 公式 | 说明）
     payload.items: string[]，每项为一步的中文标注（与 content 中的步骤一一对应）
-- visual_diagram / step_by_step_trace:
+- visual_diagram:
+    必须提供实际可显示的结构图，不能只在正文中说“见图”却不给图。
+    payload 与 model_diagram 相同：{ html: 完整 HTML 字符串, css: 完整 CSS 字符串, legend: 图例说明 }。
+    用自包含 HTML+CSS 绘制节点、分支和箭头，直观呈现边界选择、机制链或求解路径；遵守 model_diagram 的全部安全限制。
+    content 解释如何读图，以及图中各关系的含义，不要把图替换成纯文字或阶段表格。
+- step_by_step_trace:
     content 用有序列表完整描述流程的每一步
     · 涉及步骤对照时，必须用 markdown 表格（列：阶段 | 输入 | 操作 | 输出）
     · 每个阶段用 ### 小标题分段
@@ -400,6 +405,7 @@ export function buildTutorChatUserPrompt(input: TutorChatPromptInput): string {
 // ============ micro_check short_explanation LLM 评分 ============
 export const MICRO_CHECK_SCORE_SYSTEM_PROMPT = `你是严格的 micro_check 评分助手。
 按参考答案与目标概念对用户回答评分，给出 0–totalPoints 之间的分数与扣分理由。
+填空题中的同义词或等价术语应给满分；概念有实质差异则判错，不可仅因字面相似判对。
 严格输出 JSON：{ "score": 0, "scoringReason": "string", "correct": true|false, "detectedErrors": [{"concept":"string","errorType":"string","description":"string"}] }
 不要输出任何 JSON 之外的内容。`;
 

@@ -18,6 +18,7 @@ import {
   isSupportedImage,
 } from "./imageExtractor";
 import { visionClient } from "../llm/visionClient";
+import { getActiveProvider } from "../llm";
 
 export interface ExtractResult {
   text: string;
@@ -54,24 +55,24 @@ export async function extractFile(filePath: string): Promise<ExtractResult> {
       return finalize(text, "markdown", "fs-read");
     }
     case ".pptx": {
-      // GLM 视觉可用 → XML 文本 + 内嵌图片 OCR（图片型课件的核心路径）
+      // 视觉模型可用 → XML 文本 + 内嵌图片 OCR（图片型课件的核心路径）
       if (visionClient.isAvailable()) {
         const r = await extractPptxWithOcr(filePath);
         const method =
           r.ocrImageCount > 0 && !r.ocrSkipped
-            ? "pptx-xml+glm-vision"
+            ? (getActiveProvider() === "openrouter" ? "pptx-xml+openrouter-vision" : "pptx-xml+glm-vision")
             : "pptx-xml";
         if (r.ocrSkipped && r.text.length < 50)
-          warnings.push("PPTX 主要靠图片，但 GLM 视觉暂不可用，已跳过 OCR");
+          warnings.push("PPTX 主要靠图片，但视觉模型暂不可用，已跳过 OCR");
         else if (r.text.length < 50)
           warnings.push("PPTX 提取文本很少，可能是纯图片型且 OCR 仍无结果");
         return finalize(r.text, "ppt", method, warnings);
       }
-      // 无 GLM 视觉：仅 XML 文本
+      // 无视觉模型：仅 XML 文本
       const r = extractPptxText(filePath);
       if (r.text.length < 50)
         warnings.push(
-          "PPTX 提取文本很少，可能主要靠图片（配置 BIGMODEL_API_KEY 后可自动 OCR 图片）",
+          "PPTX 提取文本很少，可能主要靠图片（配置 OPENROUTER_API_KEY 或 BIGMODEL_API_KEY 后可自动 OCR 图片）",
         );
       return finalize(r.text, "ppt", "pptx-xml", warnings);
     }
@@ -98,7 +99,7 @@ export async function extractFile(filePath: string): Promise<ExtractResult> {
     default:
       if (isSupportedImage(filePath)) {
         const text = await extractImageText(filePath);
-        return finalize(text, "image", "glm-5.3-flash");
+        return finalize(text, "image", getActiveProvider() === "openrouter" ? "openrouter-vision" : "glm-5.3-flash");
       }
       throw new Error(
         `不支持的文件格式: ${ext}。支持: txt/md/pptx/docx/doc/xlsx/pdf/png/jpg 等`,

@@ -186,6 +186,7 @@ export function buildMockLearningStep(params: {
       });
     }
 
+    case "visual_diagram":
     case "model_diagram": {
       // LLM 失败时的最简兜底：把 coreConcepts 排成卡片网格，标注模型核心
       const cards = branch.coreConcepts

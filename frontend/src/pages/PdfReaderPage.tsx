@@ -46,16 +46,16 @@ export default function PdfReaderPage() {
   // ---- 三栏可伸缩布局（对齐 Learning Session 的拖拽分栏交互）----
   // 原文 / 译文 用固定像素宽度（可拖拽），右栏 AI 助教用 1fr 吸收剩余空间；
   // tutorOpen=false 时隐藏右栏，译文占满剩余宽度。
-  const [tutorOpen, setTutorOpen] = useState(true);
+  const [tutorOpen, setTutorOpen] = useState(() => window.innerWidth >= 1440);
   const [layoutEl, setLayoutEl] = useState<HTMLDivElement | null>(null);
   const [layoutWidth, setLayoutWidth] = useState(0);
   const [sourcePx, setSourcePx] = useState<number>(() => {
     const v = Number(localStorage.getItem("readerSourcePx"));
-    return Number.isFinite(v) && v >= 340 && v <= 1400 ? v : 470;
+    return Number.isFinite(v) && v >= 340 && v <= 1400 ? v : 0;
   });
   const [translationPx, setTranslationPx] = useState<number>(() => {
     const v = Number(localStorage.getItem("readerTranslationPx"));
-    return Number.isFinite(v) && v >= 250 && v <= 900 ? v : 300;
+    return Number.isFinite(v) && v >= 250 && v <= 900 ? v : 0;
   });
   const [dragging, setDragging] = useState(false);
   const dragRef = useRef<{ move: (e: MouseEvent) => void; up: () => void } | null>(
@@ -124,6 +124,23 @@ export default function PdfReaderPage() {
     return () => ro.disconnect();
   }, [layoutEl]);
 
+  // 原文宽度变化时适配页面，用户仍可手动缩放。
+  useEffect(() => {
+    if (!pdf || !layoutEl) return;
+    const pane = layoutEl.querySelector(".reader-source-pane");
+    if (!pane) return;
+    let cancelled = false;
+    const fitPage = async () => {
+      const page = await pdf.getPage(1);
+      if (cancelled) return;
+      const width = page.getViewport({ scale: 1 }).width;
+      setScale(Math.max(0.25, Math.min(1.6, (pane.clientWidth - 40) / width)));
+    };
+    const observer = new ResizeObserver(() => { void fitPage(); });
+    observer.observe(pane);
+    return () => { cancelled = true; observer.disconnect(); };
+  }, [pdf, layoutEl]);
+
   // 拖动结束后持久化分栏宽度
   useEffect(() => {
     if (dragging) return;
@@ -151,21 +168,21 @@ export default function PdfReaderPage() {
     (e: React.MouseEvent<HTMLDivElement>) => {
       e.preventDefault();
       const startX = e.clientX;
-      const startSource = sourcePx;
-      const startTranslation = translationPx;
+      const startSource = layoutEl?.querySelector(".reader-source-pane")?.clientWidth ?? sourcePx;
+      const startTranslation = layoutEl?.querySelector(".reader-translation-pane")?.clientWidth ?? translationPx;
       const w = layoutEl?.clientWidth ?? window.innerWidth;
 
       const move = (ev: MouseEvent) => {
         const dx = ev.clientX - startX;
         if (which === "source") {
           const max = tutorOpen
-            ? Math.max(MIN_SOURCE, w - SPLITTER - translationPx - SPLITTER - MIN_TUTOR)
+            ? Math.max(MIN_SOURCE, w - SPLITTER - startTranslation - SPLITTER - MIN_TUTOR)
             : Math.max(MIN_SOURCE, w - SPLITTER - MIN_TRANSLATION);
           setSourcePx(Math.max(MIN_SOURCE, Math.min(max, startSource + dx)));
         } else {
           const max = tutorOpen
-            ? Math.max(MIN_TRANSLATION, w - sourcePx - SPLITTER - SPLITTER - MIN_TUTOR)
-            : Math.max(MIN_TRANSLATION, w - sourcePx - SPLITTER);
+            ? Math.max(MIN_TRANSLATION, w - startSource - SPLITTER - SPLITTER - MIN_TUTOR)
+            : Math.max(MIN_TRANSLATION, w - startSource - SPLITTER);
           setTranslationPx(
             Math.max(MIN_TRANSLATION, Math.min(max, startTranslation + dx)),
           );
@@ -293,8 +310,8 @@ export default function PdfReaderPage() {
       <div className="pdf-reader-landing">
         <div className="pdf-reader-titlebar">
           <div>
-            <span className="reader-kicker">FOCUSED READING</span>
-            <h2>PDF Reader</h2>
+            <span className="reader-kicker">专注阅读</span>
+            <h2>论文阅读</h2>
             <p>只翻译你选中的段落，保留论文原始版面，把算力花在真正卡住的地方。</p>
           </div>
           <button onClick={() => navigate("/materials")} className="secondary">
@@ -329,24 +346,24 @@ export default function PdfReaderPage() {
     );
   }
 
-  // 分栏宽度：宽屏下用内联像素网格（含两根 6px 分隔条）；窄屏退回 CSS 单列堆叠
-  const wide = layoutWidth === 0 || layoutWidth >= 1180;
-  const avail = layoutWidth > 0 ? layoutWidth : window.innerWidth;
+  // 以工作区实际宽度选择布局，分隔条与内容使用同一套网格。
+  const wide = layoutWidth >= (tutorOpen ? 1100 : 760);
+  const avail = layoutWidth || window.innerWidth;
+  const desiredTranslation = translationPx || Math.round(avail * 0.27);
+  const effTranslation = Math.max(
+    MIN_TRANSLATION,
+    Math.min(desiredTranslation, avail - MIN_SOURCE - MIN_TUTOR - SPLITTER * 2),
+  );
   const maxSource = tutorOpen
-    ? Math.max(MIN_SOURCE, avail - SPLITTER - translationPx - SPLITTER - MIN_TUTOR)
+    ? Math.max(MIN_SOURCE, avail - effTranslation - SPLITTER * 2 - MIN_TUTOR)
     : Math.max(MIN_SOURCE, avail - SPLITTER - MIN_TRANSLATION);
-  const maxTranslation = tutorOpen
-    ? Math.max(MIN_TRANSLATION, avail - sourcePx - SPLITTER - SPLITTER - MIN_TUTOR)
-    : Math.max(MIN_TRANSLATION, avail - sourcePx - SPLITTER);
-  const effSource =
-    layoutWidth === 0 ? sourcePx : Math.max(MIN_SOURCE, Math.min(maxSource, sourcePx));
-  const effTranslation =
-    layoutWidth === 0
-      ? translationPx
-      : Math.max(MIN_TRANSLATION, Math.min(maxTranslation, translationPx));
+  // 大屏新增的空间优先交给原文，助教默认不超过 360px。
+  const effSource = tutorOpen
+    ? Math.min(maxSource, Math.max(MIN_SOURCE, sourcePx || Math.round(avail * 0.52), avail - effTranslation - SPLITTER * 2 - 360))
+    : Math.min(maxSource, Math.max(MIN_SOURCE, sourcePx || Math.round(avail * 0.65)));
   const gridColumns = tutorOpen
     ? `${effSource}px ${SPLITTER}px ${effTranslation}px ${SPLITTER}px minmax(${MIN_TUTOR}px, 1fr)`
-    : `${effSource}px ${SPLITTER}px minmax(${MIN_TRANSLATION}px, 1fr) 0 0`;
+    : `${effSource}px ${SPLITTER}px minmax(${MIN_TRANSLATION}px, 1fr)`;
 
   return (
     <div className="pdf-reader-page-shell">
@@ -356,7 +373,7 @@ export default function PdfReaderPage() {
             <Icon name="chevron-left" size={16} />
           </button>
           <div>
-            <span className="reader-kicker">PDF READER · TEXT LAYER</span>
+            <span className="reader-kicker">论文阅读</span>
             <h2>{material?.title ?? "正在载入文档"}</h2>
           </div>
         </div>
@@ -368,7 +385,7 @@ export default function PdfReaderPage() {
             title={tutorOpen ? "隐藏 AI 助手" : "显示 AI 助手"}
             aria-label={tutorOpen ? "隐藏 AI 助手" : "显示 AI 助手"}
           >
-            <Icon name={tutorOpen ? "chevron-right" : "chevron-left"} size={14} />
+            <Icon name="tutor" size={14} /> {tutorOpen ? "收起助教" : "问助教"}
           </button>
         </div>
       </header>
@@ -380,14 +397,14 @@ export default function PdfReaderPage() {
       ) : pdf && material ? (
         <div
           ref={setLayoutEl}
-          className={`pdf-reader-layout${dragging ? " dragging" : ""}`}
+          className={`pdf-reader-layout${wide ? " is-wide" : ""}${dragging ? " dragging" : ""}`}
           style={wide ? { gridTemplateColumns: gridColumns } : undefined}
         >
           <section className="reader-pane reader-source-pane" aria-label="PDF 原文">
             <div className="reader-pane-header">
               <div><strong>原文</strong><span>{pdf.numPages} 页 · 可选择文字</span></div>
               <div className="reader-zoom">
-                <button className="icon-btn" onClick={() => setScale((v) => Math.max(0.65, v - 0.1))} aria-label="缩小">−</button>
+                <button className="icon-btn" onClick={() => setScale((v) => Math.max(0.25, v - 0.1))} aria-label="缩小">−</button>
                 <span>{Math.round(scale * 100)}%</span>
                 <button className="icon-btn" onClick={() => setScale((v) => Math.min(1.6, v + 0.1))} aria-label="放大">＋</button>
               </div>
@@ -412,7 +429,7 @@ export default function PdfReaderPage() {
             aria-label="拖动调整原文与译文宽度"
             title="拖动以调整宽度"
             onMouseDown={startSplitDrag("source")}
-            onDoubleClick={() => setSourcePx(470)}
+            onDoubleClick={() => setSourcePx(0)}
           />
 
           <TranslationPane
@@ -429,7 +446,7 @@ export default function PdfReaderPage() {
               aria-label="拖动调整译文与 AI 助手宽度"
               title="拖动以调整宽度"
               onMouseDown={startSplitDrag("translation")}
-              onDoubleClick={() => setTranslationPx(300)}
+              onDoubleClick={() => setTranslationPx(0)}
             />
           )}
 

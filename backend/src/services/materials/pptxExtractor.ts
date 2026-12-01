@@ -78,9 +78,9 @@ function extractTextFromSlideXml(xml: string): string {
   const lines: string[] = [];
   for (const p of paragraphs) {
     // 提取段落内所有 <a:t>...</a:t>
-    const ts = p.match(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g) ?? [];
+    const ts = p.match(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g) ?? [];
     const line = ts
-      .map((t) => t.replace(/<a:t[^>]*>/, "").replace(/<\/a:t>/, ""))
+      .map((t) => t.replace(/<a:t\b[^>]*>/, "").replace(/<\/a:t>/, ""))
       .map(decodeXmlEntities)
       .join("")
       .trim();

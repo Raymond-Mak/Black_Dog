@@ -1,10 +1,21 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAppStore } from "../store/AppStore";
-import { PageHeader, EmptyState } from "../components/ui";
+import { PageHeader, EmptyState, Icon } from "../components/ui";
 import type { AnswerRecord } from "../types";
 
 export default function HistoryPage() {
   const { records, profile, thinkingMap } = useAppStore();
+  const navigate = useNavigate();
+  const weakestBranches = [...profile.branchStats]
+    .filter((branch) => branch.recentWeakConcepts.length > 0)
+    .sort((a, b) => a.overallMastery - b.overallMastery)
+    .slice(0, 3);
+  const startPractice = (branchId: string) => {
+    sessionStorage.setItem("selectedBranchId", branchId);
+    sessionStorage.removeItem("learningRecommendedQuizSetup");
+    navigate("/quiz-setup");
+  };
   const [branchFilter, setBranchFilter] = useState<string>("all");
   const [folderFilter, setFolderFilter] = useState<string>("all");
 
@@ -73,9 +84,29 @@ export default function HistoryPage() {
   return (
     <div>
       <PageHeader
-        title="History 学习历史"
-        subtitle="原始答题记录与 LearnerProfile 知识点掌握画像 · 每条记录标注所属文件夹与 Map，便于跨学科复盘。"
+        title="学习历史"
+        subtitle="查看知识掌握情况，找到下一轮值得练习的内容。"
       />
+
+      {weakestBranches.length > 0 && (
+        <section className="card practice-summary" aria-labelledby="history-practice">
+          <h3 id="history-practice">下一轮建议练什么</h3>
+          <p className="muted">优先复习掌握度较低的模型，把薄弱概念逐个补上。</p>
+          <div className="practice-list">
+            {weakestBranches.map((branch, index) => (
+              <div className="practice-list-item" key={branch.branchId}>
+                <div>
+                  <strong>{branch.modelName}</strong>
+                  <p className="muted">{branch.recentWeakConcepts.join("、")}</p>
+                </div>
+                <button className={index === 0 ? "" : "secondary"} onClick={() => startPractice(branch.branchId)}>
+                  <Icon name="refresh" size={16} /> 开始强化
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="summary-grid">
         <div className="stat">
@@ -96,31 +127,9 @@ export default function HistoryPage() {
         </div>
       </div>
 
-      {folderSummary.length > 0 && (
-        <div className="card">
-          <h3>按文件夹分组</h3>
-          <div className="summary-grid">
-            {folderSummary.map((f) => (
-              <div
-                key={f.id}
-                className="stat"
-                style={{ cursor: "pointer" }}
-                onClick={() => setFolderFilter(f.id)}
-                title="点击筛选到该文件夹"
-              >
-                <div className="label">{f.name}</div>
-                <div className="value">{f.attempts} 题</div>
-                <div className="muted" style={{ fontSize: 12 }}>
-                  平均 {(f.avg * 100).toFixed(0)}%
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       <div className="card">
-        <h3>LearnerProfile · 分支掌握度</h3>
+        <h3>知识掌握情况</h3>
+        {profile.branchStats.length === 0 && <p className="muted">完成一次练习后，这里会显示各个知识点的掌握情况。</p>}
         {profile.branchStats.map((b) => {
           const branch = thinkingMap.branches.find(
             (x) => x.id === b.branchId,
@@ -157,14 +166,14 @@ export default function HistoryPage() {
                   <span
                     key={c.concept}
                     className={`tag ${c.mastery < 0.4 ? "danger" : c.mastery < 0.7 ? "warn" : "success"}`}
-                    title={`attempts ${c.attempts}`}
+                    title={`已练习 ${c.attempts} 次`}
                   >
                     {c.concept}: {(c.mastery * 100).toFixed(0)}%
                   </span>
                 ))}
                 {b.recentWeakConcepts.length > 0 && (
                   <span className="tag danger">
-                    recent weak: {b.recentWeakConcepts.join("、")}
+                    建议复习：{b.recentWeakConcepts.join("、")}
                   </span>
                 )}
               </div>
@@ -177,6 +186,30 @@ export default function HistoryPage() {
           );
         })}
       </div>
+
+      {folderSummary.length > 0 && (
+        <div className="card">
+          <h3>按文件夹分组</h3>
+          <div className="summary-grid">
+            {folderSummary.map((f) => (
+              <div
+                key={f.id}
+                className="stat"
+                style={{ cursor: "pointer" }}
+                onClick={() => setFolderFilter(f.id)}
+                title="点击筛选到该文件夹"
+              >
+                <div className="label">{f.name}</div>
+                <div className="value">{f.attempts} 题</div>
+                <div className="muted" style={{ fontSize: 12 }}>
+                  平均 {(f.avg * 100).toFixed(0)}%
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
 
       <div className="card">
         <h3>错误类型统计（当前筛选）</h3>

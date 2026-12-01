@@ -3,12 +3,18 @@
 //  Provider 选择（由 LLM_PROVIDER 环境变量控制）：
 //   deepseek → DeepSeek V4（deepseek-v4-pro / deepseek-v4-flash）
 //   glm      → 智谱 GLM（默认 glm-5.3-flash）
-//   auto     → 优先 DeepSeek，不可用时 fallback 到 GLM
+//   openrouter → GPT-6.1 Sol / Luna（OpenRouter）
+//   auto     → DeepSeek → GLM → OpenRouter
 //  - 无 key → StubLlmClient（抛错让上层降级到 mock 生成器）
 // =====================================================
 import "./env"; // side-effect: load .env before reading process.env
-import { createGlmClientFromEnv, GlmClient } from "./glmClient";
-import { createDeepSeekClientFromEnv, DeepSeekClient } from "./deepseekClient";
+import { createGlmClientFromEnv } from "./glmClient";
+import { createDeepSeekClientFromEnv } from "./deepseekClient";
+import {
+  createOpenRouterClientFromEnv,
+  DEFAULT_OPENROUTER_MODEL,
+  DEFAULT_OPENROUTER_LIGHT_MODEL,
+} from "./openrouterClient";
 
 export interface LlmClient {
   /** 调用大模型，要求返回 JSON。返回已解析对象。失败抛错。 */
@@ -18,25 +24,36 @@ export interface LlmClient {
 export class StubLlmClient implements LlmClient {
   async completeJson(_system: string, _user: string): Promise<unknown> {
     throw new Error(
-      "StubLlmClient: 未配置任何 LLM Provider（DEEPSEEK_API_KEY / BIGMODEL_API_KEY 均未设置），LLM 不可用，使用 mock 路径。",
+      "StubLlmClient: 未配置任何 LLM Provider（DEEPSEEK_API_KEY / BIGMODEL_API_KEY / OPENROUTER_API_KEY 均未设置），LLM 不可用，使用 mock 路径。",
     );
   }
 }
 
-type LlmProvider = "deepseek" | "glm" | "auto";
+type LlmProvider = "deepseek" | "glm" | "openrouter" | "auto";
 
 function resolveProvider(): LlmProvider {
   const raw = (process.env.LLM_PROVIDER ?? "auto").toLowerCase().trim();
-  if (raw === "deepseek" || raw === "glm" || raw === "auto") return raw;
+  if (raw === "deepseek" || raw === "glm" || raw === "openrouter" || raw === "auto") return raw;
   console.warn(`[llm] 未知的 LLM_PROVIDER="${raw}"，fallback 到 auto`);
   return "auto";
 }
 
-/** 当前活跃的 Provider 名称（deepseek | glm | stub） */
+/** 当前活跃的 Provider 名称（deepseek | glm | openrouter | stub） */
 let activeProviderName: string = "stub";
 
 function pickClient(): LlmClient {
   const provider = resolveProvider();
+
+  if (provider === "openrouter") {
+    const client = createOpenRouterClientFromEnv();
+    if (client) {
+      activeProviderName = "openrouter";
+      console.log("[llm] ✅ 使用 OpenRouter（" +
+        (process.env.OPENROUTER_CHAT_MODEL || DEFAULT_OPENROUTER_MODEL) + "）");
+      return client;
+    }
+    console.warn("[llm] ⚠ LLM_PROVIDER=openrouter 但 OPENROUTER_API_KEY 未配置，切换到 auto 模式重试");
+  }
 
   // deepseek-only 模式
   if (provider === "deepseek") {
@@ -60,7 +77,7 @@ function pickClient(): LlmClient {
     console.warn("[llm] ⚠ LLM_PROVIDER=glm 但 BIGMODEL_API_KEY 未配置，切换到 auto 模式重试");
   }
 
-  // auto 模式（或 fallback）：优先 DeepSeek → GLM → stub
+  // auto 模式（或 fallback）：优先 DeepSeek → GLM → OpenRouter → stub
   const ds = createDeepSeekClientFromEnv();
   if (ds) {
     activeProviderName = "deepseek";
@@ -75,6 +92,14 @@ function pickClient(): LlmClient {
     return glm;
   }
 
+  const openrouter = createOpenRouterClientFromEnv();
+  if (openrouter) {
+    activeProviderName = "openrouter";
+    console.log("[llm] ✅ 使用 OpenRouter（" +
+      (process.env.OPENROUTER_CHAT_MODEL || DEFAULT_OPENROUTER_MODEL) + "）");
+    return openrouter;
+  }
+
   activeProviderName = "stub";
   console.warn("[llm] ⚠ 未配置任何 LLM Provider，所有生成将降级到 mock");
   return new StubLlmClient();
@@ -83,10 +108,10 @@ function pickClient(): LlmClient {
 export const llmClient: LlmClient = pickClient();
 
 // ---- 按用途区分的客户端（同一 provider，不同模型）----
-// 各 purpose 读独立 env 变量；未配置则回退到 BIGMODEL_CHAT_MODEL（或 DEEPSEEK_CHAT_MODEL）。
+// 各 purpose 读当前活跃 provider 的独立 env 变量。
 // 用法：在调用处 import { llmForMaps } from "../llm" 等。
 //
-// 当前推荐：所有任务统一使用 glm-5.3-flash；它同时支持文本、图片与结构化输出。
+// OpenRouter：Maps 默认 Luna；Learning/Quiz/Tutor 默认 GPT-6.1 Sol。
 //
 // 注意：DeepSeek provider 目前只有单一模型，modelOverride 会被忽略，所有 purpose 都用 DEEPSEEK_CHAT_MODEL。
 
@@ -94,12 +119,23 @@ function pickClientForPurpose(
   purpose: string,
   glmEnvVar: string,
 ): LlmClient {
-  const provider = resolveProvider();
+  // 以实际选中的 provider 为准，确保 auto / 缺 key fallback 后用途路由保持一致。
+  const provider = activeProviderName;
+  if (provider === "openrouter") {
+    const envVar = glmEnvVar.replace("BIGMODEL_", "OPENROUTER_");
+    const isLightTask = purpose === "Maps";
+    const model = process.env[envVar]?.trim() ||
+      (isLightTask
+        ? process.env.OPENROUTER_LIGHT_MODEL?.trim() || DEFAULT_OPENROUTER_LIGHT_MODEL
+        : process.env.OPENROUTER_CHAT_MODEL?.trim() || DEFAULT_OPENROUTER_MODEL);
+    console.log("[llm] ✅ " + purpose + " → OpenRouter（" + model + "）");
+    return createOpenRouterClientFromEnv(model) ?? llmClient;
+  }
   // DeepSeek 不支持 per-purpose 模型（v4-pro 唯一），直接复用默认 client
   if (provider === "deepseek") return llmClient;
 
-  // glm / auto 模式下，优先用 purpose 专属模型
-  if (provider === "glm" || provider === "auto") {
+  // GLM 模式下，优先用 purpose 专属模型
+  if (provider === "glm") {
     const modelOverride = process.env[glmEnvVar];
     const glm = createGlmClientFromEnv(modelOverride);
     if (glm) {

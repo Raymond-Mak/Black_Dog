@@ -32,7 +32,7 @@ export async function extractImageText(
   if (!existsSync(filePath))
     throw new Error(`图片文件不存在: ${filePath}`);
   if (!visionClient.isAvailable()) {
-    throw new Error("图片提取需要 GLM 视觉模型，但 BIGMODEL_API_KEY 未配置");
+    throw new Error("图片提取需要视觉模型，请配置 OPENROUTER_API_KEY（OpenRouter）或 BIGMODEL_API_KEY（GLM）");
   }
 
   const dataUri = await prepareDataUri(filePath);

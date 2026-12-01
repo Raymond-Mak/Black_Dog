@@ -65,6 +65,14 @@ export function validateLearningStep(
   if (step.type === "model_diagram") {
     if (!validateModelDiagramPayload(step.payload)) return false;
   }
+  if (step.type === "visual_diagram") {
+    const payload = step.payload as { html?: unknown; phases?: unknown[] } | undefined;
+    if (payload?.html !== undefined) {
+      if (!validateModelDiagramPayload(payload)) return false;
+    } else if (!Array.isArray(payload?.phases) || payload.phases.length === 0) {
+      return false;
+    }
+  }
   // 考试模式硬性要求：overview 必须给出考点映射表（payload.examPointMap）
   if (step.type === "overview" && ctx?.examPoints && ctx.examPoints.trim().length > 0) {
     if (!validateOverviewExamPointMap(step, ctx.examPoints)) return false;

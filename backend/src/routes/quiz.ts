@@ -25,6 +25,7 @@ import {
   insertSession,
   insertTutorMessage,
   listRecords,
+  listRecordsEnriched,
   listSessionSummaries,
   listTutorMessages,
   saveProfile,
@@ -206,7 +207,9 @@ quizRouter.post("/submit", async (req, res) => {
   res.status(200).json({
     totalScore,
     maxScore,
-    records: newRecords,
+    records: listRecordsEnriched(userId).filter((record) =>
+      newRecords.some((created) => created.id === record.id),
+    ),
     weakConcepts,
     recommendations,
     profile,

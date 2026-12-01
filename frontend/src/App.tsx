@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { AppStoreProvider } from "./store/AppStore";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
@@ -20,21 +20,27 @@ const NAV: {
   to: string;
   label: string;
   icon: IconName;
-  hint: string;
+  group: string;
 }[] = [
-  { to: "/materials", label: "Materials", icon: "materials", hint: "课程资料" },
-  { to: "/reader", label: "PDF Reader", icon: "book", hint: "按需翻译" },
-  { to: "/map", label: "Thinking Map", icon: "map", hint: "知识结构" },
-  { to: "/quiz-setup", label: "Quiz Setup", icon: "edit", hint: "出题配置" },
-  { to: "/quiz", label: "Quiz", icon: "quiz", hint: "答题" },
-  { to: "/result", label: "Result", icon: "result", hint: "评分结果" },
-  { to: "/history", label: "History", icon: "history", hint: "学习历史" },
+  { to: "/materials", label: "课程资料", icon: "materials", group: "资料" },
+  { to: "/reader", label: "论文阅读", icon: "book", group: "资料" },
+  { to: "/map", label: "知识地图", icon: "map", group: "学习" },
+  { to: "/quiz-setup", label: "练习设置", icon: "edit", group: "练习" },
+  { to: "/quiz", label: "答题", icon: "quiz", group: "练习" },
+  { to: "/result", label: "本次诊断", icon: "result", group: "复盘" },
+  { to: "/history", label: "学习历史", icon: "history", group: "复盘" },
 ];
 
 function Layout() {
   const loc = useLocation();
   const { user, logout } = useAuth();
   const [navOpen, setNavOpen] = useState(false);
+
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, left: 0 });
+    window.scrollTo({ top: 0, left: 0 });
+  }, [loc.pathname]);
 
   const closeNav = () => setNavOpen(false);
 
@@ -69,25 +75,26 @@ function Layout() {
           <span>Black Dog</span>
         </h1>
         <nav aria-label="主导航">
-          <div className="nav-group-label">学习闭环</div>
           {NAV.map((n, i) => (
+            <div key={n.to}>
+            {(i === 0 || NAV[i - 1].group !== n.group) && <div className="nav-group-label">{n.group}</div>}
             <NavLink
-              key={n.to}
               to={n.to}
               onClick={closeNav}
               className={({ isActive }) =>
                 "nav-item" +
                 (isActive ||
                 loc.pathname === n.to ||
-                (n.to === "/materials" && loc.pathname === "/")
+                (n.to === "/materials" && loc.pathname === "/") ||
+                (n.to === "/map" && loc.pathname.startsWith("/learn/"))
                   ? " active"
                   : "")
               }
             >
-              <span className="nav-idx">{i + 1}</span>
               <Icon name={n.icon} size={16} />
               <span>{n.label}</span>
             </NavLink>
+            </div>
           ))}
         </nav>
         <div className="sidebar-mascot">
@@ -120,7 +127,7 @@ function Layout() {
           </div>
         </div>
       </aside>
-      <main className="main">
+      <main className="main" ref={mainRef}>
         <Outlet />
       </main>
     </div>

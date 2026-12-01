@@ -56,11 +56,11 @@ export default function QuizPage() {
   if (!currentSession || currentSession.questions.length === 0) {
     return (
       <div>
-        <PageHeader title="Quiz 答题" />
+        <PageHeader title="答题" />
         <EmptyState
           icon="quiz"
           title="尚未生成题目"
-          hint={<>请先到 <a href="#/quiz-setup">Quiz Setup</a> 生成题目，或从下方历史 Quiz 恢复。</>}
+          hint={<><button onClick={() => navigate("/quiz-setup")}>设置本轮练习</button><br /><span>也可以从下方历史练习中恢复。</span></>}
         />
         <QuizHistorySection
           sessions={quizHistory}
@@ -101,24 +101,15 @@ export default function QuizPage() {
   return (
     <div>
       <PageHeader
-        title="Quiz 答题"
+        title="答题"
         subtitle={<>分支：{currentSession.modelName} · 题目数 {currentSession.questions.length} · 已作答 {answeredCount}</>}
-        actions={
-          <button
-            onClick={handleSubmit}
-            disabled={answeredCount === 0 || submitting}
-            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-          >
-            {submitting ? <><Spinner label="评分中" /> 评分中...</> : <><Icon name="result" size={16} /> 提交答案</>}
-          </button>
-        }
       />
 
       {lastGenerationInfo &&
         (lastGenerationInfo.retried ||
           lastGenerationInfo.dropped.length > 0) && (
           <Alert tone="warn">
-            <strong>生成校验提示（来自后端 §7.2）</strong>
+            <strong>题目已完成检查</strong>
             <div style={{ marginTop: 4 }}>
               重试：{lastGenerationInfo.retried ? "是" : "否"} ｜ 最终丢弃题目数：{lastGenerationInfo.dropped.length}
             </div>
@@ -131,6 +122,13 @@ export default function QuizPage() {
             )}
           </Alert>
         )}
+
+      <div className="row quiz-submit-bar" aria-label="作答进度与提交">
+        <span>已作答 <strong>{answeredCount} / {currentSession.questions.length}</strong> 题</span>
+        <button onClick={handleSubmit} disabled={answeredCount === 0 || submitting}>
+          {submitting ? <><Spinner label="评分中" /> 评分中...</> : <><Icon name="result" size={16} /> 提交答案</>}
+        </button>
+      </div>
 
       {currentSession.questions.map((q, idx) => (
         <QuestionCard
@@ -148,7 +146,7 @@ export default function QuizPage() {
         {submitError && (
           <Alert tone="danger">提交失败：{submitError}</Alert>
         )}
-        <span className="muted">提交后将进入 Result 页查看评分（后端评分）</span>
+        <span className="muted">提交后可查看评分、错因与下一轮练习建议。</span>
       </div>
 
       {/* 历史生成的 Quiz（PLAN §32）—— 已持久化到磁盘，可点开重做，不重新生成 */}
@@ -295,9 +293,9 @@ function QuestionCard({
     <div className="card">
       <div className="meta">
         题 {index + 1} ·{" "}
-        <span className={`tag ${question.type}`}>{question.type}</span>
-        <span className={`tag ${question.difficulty}`}>
-          {question.difficulty}
+        <span className={`tag ${question.type}`}>{({ choice: "选择题", short_answer: "简答题", analysis: "分析题", calculation: "计算题" } as Record<string, string>)[question.type] ?? question.type}</span>
+        <span className={`tag ${({ easy: "基础", medium: "综合", hard: "挑战" })[question.difficulty]}`}>
+          {({ easy: "基础", medium: "综合", hard: "挑战" })[question.difficulty]}
         </span>
         {question.targetConcepts.map((c) => (
           <span key={c} className="tag">

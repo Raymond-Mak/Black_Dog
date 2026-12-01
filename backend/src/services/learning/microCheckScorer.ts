@@ -1,7 +1,7 @@
 // =====================================================
 // PLAN §27 — Micro Check 评分
 //  - choice: 选项完全匹配 → 满分，否则 0
-//  - blank: 字符串标准化匹配（含 acceptableVariants）→ 满分，否则 0
+//  - blank: 标准化匹配（含 acceptableVariants），未匹配时由 LLM 复核同义答案
 //  - calculation: 数值在 tolerance 内 → 满分，否则 0
 //  - short_explanation: 调 LLM 按 rubric 评分
 // 结果不写正式 AnswerRecord，仅写 session.microCheckResults。
@@ -85,23 +85,23 @@ function scoreChoice(
     : ruleZero(q, ans, `选择错误，正确答案为 ${expected}。`);
 }
 
-function scoreBlank(
+async function scoreBlank(
   q: MicroCheckQuestion,
   ans: MicroCheckAnswer["answer"],
-): MicroCheckResult {
+): Promise<MicroCheckResult> {
   const expected = Array.isArray(q.correctAnswer)
     ? q.correctAnswer.map(String)
     : [String(q.correctAnswer)];
-  const variants = (q.acceptableVariants ?? []).map((s) => s.toLowerCase());
+  const variants = (q.acceptableVariants ?? []).map((s) => s.trim().toLowerCase());
   const given = String(Array.isArray(ans) ? ans[0] : ans)
     .trim()
     .toLowerCase();
   const normalizedExpected = expected.map((s) => s.trim().toLowerCase());
   const correct =
     normalizedExpected.includes(given) || variants.includes(given);
-  return correct
-    ? full(q, ans, "填空匹配正确。")
-    : ruleZero(q, ans, `填空错误，参考答案：${expected.join(" / ")}。`);
+  if (correct) return full(q, ans, "填空匹配正确。");
+  if (isLlmAvailable()) return await llmScore(q, ans);
+  return ruleZero(q, ans, `填空错误，参考答案：${expected.join(" / ")}。`);
 }
 
 async function scoreCalc(

@@ -134,7 +134,7 @@ flowchart TD
 | Frontend | React 19、TypeScript、Vite、React Router | 学习闭环 UI、KaTeX 公式渲染、JWT 状态管理 |
 | Backend | Node.js、Express、TypeScript | Auth、Materials、Maps、Quiz、Scoring、History、Learning API |
 | Storage | better-sqlite3 | 用户、资料、Map、Quiz、作答记录与学习画像 |
-| LLM | 智谱开放平台 OpenAI 兼容 API | `glm-5.3-flash` 文本与原生多模态任务 |
+| LLM | OpenRouter / 智谱 / DeepSeek 兼容 API | GPT-6.1 Sol（medium）与 Luna，兼容原有 GLM / DeepSeek |
 | Extraction | PDF.js、pdftotext/pdftoppm、Office XML | 课件提取；Reader 额外要求原生文字层 |
 
 前端开发服务器将 `/api/*` 代理到 `http://localhost:3001`。后端统一封装 LLM Provider，业务服务不直接拼接远程请求。
@@ -162,7 +162,18 @@ npm ci --prefix frontend
 cp backend/.env.example backend/.env
 ```
 
-自行编辑 `backend/.env`，目前只支持 deepseek 和 GLM：
+自行编辑 `backend/.env`，支持 DeepSeek、GLM 和 OpenRouter GPT。默认使用 OpenRouter，只需填入 `OPENROUTER_API_KEY`：
+
+```dotenv
+LLM_PROVIDER=openrouter
+OPENROUTER_API_KEY=你的_OpenRouter_API_key
+OPENROUTER_CHAT_MODEL=openai/gpt-6.1-sol
+OPENROUTER_LIGHT_MODEL=openai/gpt-6-luna
+OPENROUTER_REASONING_EFFORT=medium
+```
+
+学习步骤、图片识别、出题、评分和导师对话默认使用 GPT-6.1 Sol；思维导图默认使用 Luna。各任务可单独覆盖模型，详见 [GPT / OpenRouter 接入](docs/GPT接入.md)。
+配置修改后需重启后端；`backend/.env.local` 中的同名变量会优先于 `backend/.env`。
 
 ### 3. 启动
 
@@ -269,7 +280,7 @@ black-dog-release/
 │   │   ├── db/                  # SQLite 与 Repository
 │   │   ├── routes/              # Express 路由
 │   │   └── services/
-│   │       ├── llm/             # GLM / DeepSeek Provider 与成本保护
+│   │       ├── llm/             # GLM / DeepSeek / OpenRouter Provider 与成本保护
 │   │       ├── materials/       # 多格式资料提取与 PDF 原生文字层检查
 │   │       ├── maps/            # Map 抽取、过滤与批处理
 │   │       ├── learning/        # 学习路径、步骤与 Tutor
