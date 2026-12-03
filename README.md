@@ -1,8 +1,30 @@
-# Black Dog · 黑狗
+<p align="center">
+  <img src="frontend/public/black-dog.png" width="128" alt="Black Dog mascot" />
+</p>
+
+<h1 align="center">Black Dog · AI Learning Helper</h1>
+
+<p align="center">
+  把课程资料转换为可阅读、可学习、可测验、可诊断、可持续强化的 AI 学习闭环。
+</p>
+
+<p align="center">
+  <img alt="Node.js 22.12+" src="https://img.shields.io/badge/Node.js-22.12%2B-339933?logo=nodedotjs&logoColor=white" />
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Full--stack-3178C6?logo=typescript&logoColor=white" />
+  <img alt="GLM 5.3 Flash" src="https://img.shields.io/badge/LLM-GLM--5.3--Flash-F59E0B" />
+  <img alt="SQLite" src="https://img.shields.io/badge/Storage-SQLite-003B57?logo=sqlite&logoColor=white" />
+</p>
+
+<p align="center">
+  <a href="docs/assets/black-dog-demo.mp4">15 秒演示视频</a>
+  ·
+  <a href="docs/GLM接入.md">GLM 接入说明</a>
+  ·
+  <a href="docs/学习闭环详解.md">学习闭环设计</a>
+</p>
 
 中文 | [English](README.en.md)
-
-用思维模型学知识，再用练习检查哪里没懂。
 
 ## 为什么做黑狗
 
@@ -159,14 +181,6 @@ npm run dev --prefix frontend
 ```
 
 启动后，在浏览器打开 [http://localhost:5173](http://localhost:5173)。后端默认端口是 3001。详细配置见仓库中的 `docs/GPT接入.md`、`docs/GLM接入.md`、`docs/deepseek接入.md` 和 `docs/WINDOWS_SETUP.md`。
-
-### 语言设置
-
-登录页和侧栏底部可以选择中文或 English，浏览器会记住选择。首次访问时，英文浏览器默认使用英文，其他语言默认中文。界面和新生成的讲解、题目、反馈及导师回答会跟随所选语言，已保存的资料与记录保留原文。PDF 译文也跟随所选语言，中英文缓存分别保存。英文内容生成需要有效的模型连接；讲解或出题失败时会提示重试。
-
-### 使用时留意
-
-生成的模型解释、题目和评分仍需要对照原始资料核对。薄弱点建议依赖已有作答记录，Reader 对 PDF 文字层的要求见“资料与阅读”。
 
 ### 故事来源
 

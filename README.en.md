@@ -1,8 +1,30 @@
-# Black Dog: Expert Mental Models × AI-Powered Learning Loops
+<p align="center">
+  <img src="frontend/public/black-dog.png" width="128" alt="Black Dog mascot" />
+</p>
+
+<h1 align="center">Black Dog · AI Learning Helper</h1>
+
+<p align="center">
+  Turn course materials into an AI learning loop for reading, studying, practice, diagnosis, and continued improvement.
+</p>
+
+<p align="center">
+  <img alt="Node.js 22.12+" src="https://img.shields.io/badge/Node.js-22.12%2B-339933?logo=nodedotjs&logoColor=white" />
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Full--stack-3178C6?logo=typescript&logoColor=white" />
+  <img alt="GLM 5.3 Flash" src="https://img.shields.io/badge/LLM-GLM--5.3--Flash-F59E0B" />
+  <img alt="SQLite" src="https://img.shields.io/badge/Storage-SQLite-003B57?logo=sqlite&logoColor=white" />
+</p>
+
+<p align="center">
+  <a href="docs/assets/black-dog-demo.mp4">15-second demo</a>
+  ·
+  <a href="docs/GLM接入.md">GLM setup</a>
+  ·
+  <a href="docs/学习闭环详解.md">Learning loop design</a>
+</p>
 
 [中文](README.md) | English
-
-Learn through mental models, then use practice to find what you still need to understand.
 
 ## Why I built Black Dog
 
@@ -148,16 +170,6 @@ npm run dev --prefix frontend
 ```
 
 Open [http://localhost:5173](http://localhost:5173). The backend uses port 3001 by default. Configuration notes are in [OpenRouter/GPT setup](docs/GPT接入.md), [GLM setup](docs/GLM接入.md), [DeepSeek setup](docs/deepseek接入.md) and [Windows setup](docs/WINDOWS_SETUP.md). Those detailed guides are currently in Chinese.
-
-### Language settings
-
-Choose 中文 or English on the sign-in page or at the bottom of the sidebar. Black Dog remembers the choice in your browser. On a first visit, an English browser locale selects English; other locales select Chinese.
-
-The choice applies to the interface and newly generated lessons, questions, feedback and tutor replies. Saved content keeps its original language. PDF translations follow the selected language, with separate caches for Chinese and English. English content generation needs a working model connection; if lesson or question generation fails, the app reports the failure.
-
-### Checking the output
-
-Check model explanations, questions and scores against your course materials. Practice recommendations depend on the answers already in History. Reader's PDF requirements are described under “Reading your materials”.
 
 ### Story source
 
