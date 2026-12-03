@@ -1,3 +1,4 @@
+import { getLanguage } from "../../i18n/language";
 // =====================================================
 // PLAN §10.5 / §16.2 — AI Tutor Chat
 //  - 带 branch / step / Materials chunks / weakConcepts 调 LLM
@@ -120,6 +121,11 @@ function fallbackAnswer(
   modelName: string,
   citedChunks: EvidenceSource[],
 ): TutorChatResponse {
+  if (getLanguage() === "en") return {
+    answer: "Black Dog could not reach the configured model or get a valid answer. Check your model settings and try again. You can still review the saved lesson and source material.",
+    citedChunks: citedChunks.slice(0, 2),
+    suggestedFollowups: ["Explain this step", "Give me an example", "Help me review my mistakes"],
+  };
   return {
     answer: [
       `（当前未配置 GLM，使用规则回答）`,
@@ -137,6 +143,7 @@ function fallbackAnswer(
 }
 
 function defaultFollowups(): string[] {
+  if (getLanguage() === "en") return ["Explain this step", "Give me an example", "What might I be missing?", "Use my course materials"];
   return [
     "解释当前步骤",
     "举一个例子",
@@ -282,6 +289,11 @@ function fallbackResultAnswer(
   modelName: string,
   citedChunks: EvidenceSource[],
 ): TutorChatResponse {
+  if (getLanguage() === "en") return {
+    answer: "Black Dog could not get a valid review from the configured model. Check your model settings and try again. Your answers and scoring records are still available on this page.",
+    citedChunks: citedChunks.slice(0, 2),
+    suggestedFollowups: ["Explain this step", "Give me an example", "Help me review my mistakes"],
+  };
   return {
     answer: [
       `（当前未配置 GLM，使用规则回答）`,

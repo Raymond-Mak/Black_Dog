@@ -1699,3 +1699,13 @@ button.link-btn:hover { text-decoration: underline; }
   margin: 4px 0;
   line-height: 1;
 }
+
+/* Language controls share the account/sidebar layout. */
+.language-switcher { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--border, #d8ded8); border-radius: 10px; background: var(--surface, #f5f7f3); }
+.language-switcher button { min-width: 60px; padding: 5px 9px; font-size: 12px; line-height: 1.4; border: 1px solid transparent; border-radius: 7px; color: var(--muted, #64716a); background: transparent; box-shadow: none; white-space: nowrap; }
+.language-switcher button[aria-pressed="true"] { color: var(--text, #26342e); background: var(--card, #fff); border-color: var(--border, #d8ded8); }
+.language-switcher button:focus-visible { outline: 2px solid #557c6d; outline-offset: 2px; }
+.sidebar-footer > .language-switcher { margin-bottom: 12px; }
+.login-language { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+html[lang="en"] .nav-group-label, html[lang="en"] .nav-item { letter-spacing: normal; }
+html[lang="en"] button { overflow-wrap: anywhere; }

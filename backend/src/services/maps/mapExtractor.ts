@@ -306,6 +306,6 @@ function strArray(x: unknown): string[] {
 function slugify(s: string): string {
   return s
     .toLowerCase()
-    .replace(/[^a-z0-9\u4e00-\u9fa5]+/g, "_")
+    .replace(/[^a-z0-9一-龥]+/g, "_")
     .slice(0, 24);
 }

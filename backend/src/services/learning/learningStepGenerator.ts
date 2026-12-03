@@ -1,3 +1,4 @@
+import { getLanguage } from "../../i18n/language";
 // =====================================================
 // PLAN §15 — Learning Step 生成器
 //  1. GLM JSON 输出
@@ -51,6 +52,7 @@ export async function generateLearningStep(
         return retry;
     }
   }
+  if (getLanguage() === "en") throw new Error("Could not generate a valid lesson. Check your model configuration and try again.");
   // fallback mock（PLAN §29）
   return buildMockLearningStep({
     branch: params.branch,

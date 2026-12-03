@@ -9,7 +9,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "ingest": "tsx scripts/ingest-knowledge.ts",
-    "test:openrouter": "tsx --test tests/openrouter.test.ts"
+    "test:openrouter": "tsx --test tests/openrouter.test.ts",
+    "test:i18n": "node --import tsx --test tests/i18n.test.ts tests/i18n-http.test.ts"
   },
   "dependencies": {
     "@types/bcryptjs": "^2.4.6",

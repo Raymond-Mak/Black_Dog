@@ -61,6 +61,7 @@ export interface PdfReaderItem {
   kind: "annotation" | "translation";
   selectedText: string;
   translation?: string;
+  targetLanguage?: "zh" | "en";
   pageNumber: number;
   rects: PdfSelectionRect[];
   typography: PdfTypography;

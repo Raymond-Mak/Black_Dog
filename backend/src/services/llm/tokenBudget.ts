@@ -19,7 +19,7 @@ export function estimateTokenCount(text: string): number {
   let cjk = 0;
   let other = 0;
   for (const ch of text) {
-    if (/[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]/.test(ch)) {
+    if (/[一-鿿㐀-䶿豈-﫿]/.test(ch)) {
       cjk++;
     } else {
       other++;

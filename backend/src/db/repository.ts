@@ -195,6 +195,7 @@ interface PdfReaderItemRow {
   kind: "annotation" | "translation";
   selected_text: string;
   translation: string | null;
+  target_language: "zh" | "en" | null;
   page_number: number;
   rects: string;
   typography: string;
@@ -235,8 +236,8 @@ export function insertPdfReaderItem(
   getDb()
     .prepare(
       `INSERT INTO pdf_reader_items
-       (id, user_id, material_id, kind, selected_text, translation, page_number, rects, typography, color, source_hash, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (id, user_id, material_id, kind, selected_text, translation, page_number, rects, typography, color, source_hash, created_at, target_language)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       item.id,
@@ -251,6 +252,7 @@ export function insertPdfReaderItem(
       item.color,
       sourceHash ?? null,
       item.createdAt,
+      item.targetLanguage ?? (item.kind === "translation" ? "zh" : null),
     );
 }
 
@@ -273,6 +275,7 @@ function rowToPdfReaderItem(r: PdfReaderItemRow): PdfReaderItem {
     kind: r.kind,
     selectedText: r.selected_text,
     translation: r.translation ?? undefined,
+    targetLanguage: r.target_language ?? (r.kind === "translation" ? "zh" : undefined),
     pageNumber: r.page_number,
     rects: parseJSON(r.rects, []),
     typography: parseJSON(r.typography, defaultTypography),

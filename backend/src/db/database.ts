@@ -262,6 +262,11 @@ function applyPdfReaderMigrations(db: DB): void {
     CREATE INDEX IF NOT EXISTS idx_pdf_reader_translation_hash
       ON pdf_reader_items(user_id, material_id, source_hash);
   `);
+  const readerColumns = db.prepare("PRAGMA table_info(pdf_reader_items)").all() as { name: string }[];
+  if (!readerColumns.some(column => column.name === "target_language")) {
+    db.exec("ALTER TABLE pdf_reader_items ADD COLUMN target_language TEXT");
+  }
+
 }
 
 /** 文件夹学习顺序：一个文件夹一条记录，data 存 JSON */

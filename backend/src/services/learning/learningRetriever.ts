@@ -131,7 +131,7 @@ function tokenize(query: string): string[] {
   const en = cleaned.match(/[a-z][a-z0-9_]{1,}/g) ?? [];
   for (const t of en) tokens.add(t);
   // 中文 bigram
-  const cjk = cleaned.match(/[\u4e00-\u9fa5]{2,}/g) ?? [];
+  const cjk = cleaned.match(/[一-龥]{2,}/g) ?? [];
   for (const seg of cjk) {
     for (let i = 0; i < seg.length - 1; i++) {
       tokens.add(seg.slice(i, i + 2));

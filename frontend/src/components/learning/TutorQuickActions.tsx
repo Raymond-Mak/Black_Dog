@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 // =====================================================
 // PLAN §23 — Tutor 快捷按钮
 // =====================================================
@@ -26,9 +27,9 @@ export default function TutorQuickActions({
           key={a}
           className="secondary learn-quick-btn"
           disabled={disabled}
-          onClick={() => onPick(a)}
+          onClick={() => onPick(tr(a))}
         >
-          {a}
+          {tr(a)}
         </button>
       ))}
     </div>

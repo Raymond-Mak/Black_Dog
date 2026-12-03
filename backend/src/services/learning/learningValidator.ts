@@ -141,86 +141,41 @@ function validateOverviewExamPointMap(
  * 调用方可退化为旧行为。
  */
 export function parseExamPoints(examPoints: string): string[] {
-  if (!examPoints || !examPoints.trim()) return [];
-  const lines = examPoints.split(/\r?\n/);
+  if (!examPoints?.trim()) return [];
   const out: string[] = [];
   const seen = new Set<string>();
-
-  // 「块内容跳过」模式：遇到【提取内容】/【考点具体考什么】/【资料未提】等标记行，
-  // 其后的正文（直到空行 / 下一个【...】标记 / 下一个列表项）都不是考点名。
-  let skippingBlock = false;
-
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line) {
-      skippingBlock = false; // 空行结束块
-      continue;
-    }
-    // 排除代码围栏
-    if (/^```/.test(line)) continue;
-    // 排除 markdown 标题
-    if (/^#{1,6}\s/.test(line)) continue;
-    // 排除 blockquote
-    if (/^>/.test(line)) continue;
-    // 块内容标记行：开启 skip 块（这一行本身不是考点）
-    if (/^【(提取内容|考点具体考什么|资料未提|推断|踩分点)/.test(line)) {
-      skippingBlock = true;
-      continue;
-    }
-    // 排除纯标点 / 装饰
+  let inFence = false;
+  let details = false;
+  let topicIndent: number | undefined;
+  for (const raw of examPoints.split(/\r?\n/)) {
+    let line = raw.trim();
+    if (/^(```|~~~)/.test(line)) { inFence = !inFence; continue; }
+    if (inFence || !line || /^(#{1,6}\s|>|\|)/.test(line)) continue;
     if (/^[-=*_~`#>]+$/.test(line)) continue;
-    if (line.length < 2) continue;
-
-    // 若处于块内容跳过模式：
-    //  - 遇到下一个列表项（- / * / 数字. 开头）→ 结束 skip，正常处理
-    //  - 遇到含优先级标记【▲】/【△】的行 → 结束 skip，正常处理（标记行一定是考点名）
-    //  - 其他行 → 跳过（属于上一条的展开正文）
-    if (skippingBlock) {
-      const isListItem = /^([-*+]\s+|\d+[.、)]\s*)/.test(line);
-      const hasPriority = /【[▲△]】/.test(line);
-      if (hasPriority) {
-        skippingBlock = false;
-      } else if (isListItem && !/【/.test(line)) {
-        // 列表项但没优先级标记：可能是正文中的并列项，保守跳过
-        continue;
-      } else {
-        continue;
-      }
-    }
-
-    // 提取考点名：先剥离前缀（- / * / 1. / 1、 / 1)）
-    let name = line
-      .replace(/^([-*+]\s+|\d+[.、)]\s*)/, "")
-      .trim();
-
-    // 命中优先级标记【▲】/【△】→ 取标记前作为名字
-    const priorityMatch = /^(.+?)【[▲△]】/.exec(name);
-    if (priorityMatch) {
-      name = priorityMatch[1].trim();
-    } else {
-      // 没有优先级标记的行：必须是短列表项（≤80 字）才认；超过的视为正文段落
-      if (name.length > 80) continue;
-      // 排除明显是正文（句号结尾且很长）
-      if (/[。；]$/.test(name) && name.length > 30) continue;
-      // 必须看起来像列表项（前面已剥离前缀，但若剥离前没前缀又不是短词组，跳过）
-      const hadListPrefix = /^([-*+]\s+|\d+[.、)]\s*)/.test(line);
-      const hasPriority = /【[▲△]】/.test(line);
-      if (!hadListPrefix && !hasPriority) {
-        // 自由文本行：只接受较短的（≤30 字）作为候选考点名
-        if (name.length > 30) continue;
-      }
-    }
-
-    // 剥离 markdown 强调 / 加粗
-    name = name.replace(/[*_`~]/g, "").trim();
-    if (!name || name.length < 2) continue;
-    // 去重
+    const indent = raw.match(/^\s*/)?.[0].length ?? 0;
+    // Strip emphasis before recognizing numbered headings such as **1. Bayes**.
+    line = line.replace(/\*\*|__/g, '');
+    const numbered = /^\d+[.、)]\s*/.test(line);
+    const listed = /^([-*+]\s+|\d+[.、)]\s*)/.test(line);
+    const body = line.replace(/^([-*+]\s+|\d+[.、)]\s*)/, '').trim();
+    const metadata = /^(?:【|\[)?(?:提取内容|考点具体考什么|资料未提|推断|踩分点|得分点|来源|Extracted content|Scoring points|Source|Not in (?:the )?materials|Inference)(?:】|\]|[:：]|$)/i;
+    if (metadata.test(body)) { details = true; continue; }
+    const priority = /【[▲△]】/.test(body);
+    if (topicIndent !== undefined && indent > topicIndent) continue;
+    // A new numbered heading or priority marker starts the next topic.
+    // Bullets after metadata are supporting details, even after a blank line.
+    if (details && !numbered && !priority) continue;
+    let name = body.replace(/【[▲△]】.*$/, '').replace(/[*_`~]/g, '').trim();
+    if (!priority && (name.length > 100 || (!listed && name.length > 30))) continue;
+    if (!priority && /[。；.!?]$/.test(name) && name.length > 30) continue;
+    if (name.length < 2) continue;
     const key = name.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(name);
+    topicIndent = indent;
+    details = false;
   }
-
   return out;
 }
 

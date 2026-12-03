@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 // =====================================================
 // Learning 组件共享工具
 // =====================================================
@@ -28,7 +29,7 @@ const LABEL: Partial<Record<LearningStepType, string>> = {
 };
 
 export function payloadLabel(t: LearningStepType): string {
-  return LABEL[t] ?? t;
+  return tr(LABEL[t] ?? t);
 }
 
 // 基础步骤以外的都视为扩展

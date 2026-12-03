@@ -2,6 +2,7 @@
 // 这样 glmClient / visionClient 等才能读到 BIGMODEL_* 配置
 import "dotenv/config";
 import cors from "cors";
+import { requestLanguage, withLanguage } from "./i18n/language";
 import express from "express";
 import { authRouter } from "./routes/auth";
 import { foldersRouter } from "./routes/folders";
@@ -20,6 +21,7 @@ initDatabase();
 
 const app = express();
 app.use(cors());
+app.use((req, _res, next) => withLanguage(requestLanguage(req.get("X-App-Language"), req.get("Accept-Language")), next));
 app.use(express.json({ limit: "200mb" })); // 允许大 PDF 上传（150MB × 1.33 base64 膨胀 ≈ 200MB）
 
 app.get("/api/health", (_req, res) =>

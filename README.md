@@ -1,306 +1,174 @@
-<p align="center">
-  <img src="frontend/public/black-dog.png" width="128" alt="Black Dog mascot" />
-</p>
+# Black Dog · 黑狗
 
-<h1 align="center">Black Dog · AI Learning Helper</h1>
+中文 | [English](README.en.md)
 
-<p align="center">
-  把课程资料转换为可阅读、可学习、可测验、可诊断、可持续强化的 AI 学习闭环。
-</p>
+用思维模型学知识，再用练习检查哪里没懂。
 
-<p align="center">
-  <img alt="Node.js 20+" src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white" />
-  <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111" />
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Full--stack-3178C6?logo=typescript&logoColor=white" />
-  <img alt="GLM 5.3 Flash" src="https://img.shields.io/badge/LLM-GLM--5.3--Flash-F59E0B" />
-  <img alt="SQLite" src="https://img.shields.io/badge/Storage-SQLite-003B57?logo=sqlite&logoColor=white" />
-</p>
+## 为什么做黑狗
 
-<p align="center">
-  <a href="docs/assets/black-dog-demo.mp4">15 秒演示视频</a>
-  ·
-  <a href="docs/GLM接入.md">GLM 接入说明</a>
-  ·
-  <a href="docs/学习闭环详解.md">学习闭环设计</a>
-</p>
+2026 年 3 月 7 日，Ihtesham Ali 在 X 上讲了一个故事：一位 MIT 研究生用 NotebookLM，在 48 小时内学完了一学期的内容。[1]
 
-> README 截图与视频来自一个脱敏的只读展示构建：不包含 API Key，也不会产生新的 GLM 费用。演示内容来自一次真实的 `glm-5.3-flash` 受控调用，而不是手工编写的占位数据。
+按他的描述，这位学生把教材、论文和讲义放进 NotebookLM，先问这个领域的专家通常用哪些思维模型，再了解专家在哪些问题上意见不一。之后，他让 NotebookLM 出题，检查自己究竟理解了多少。答错就继续追问原因，回到资料里补上没弄懂的地方。
 
-## 演示
+[阅读原帖](https://x.com/ihtesham2005/status/2030214970353602806) · [查看当日保存的摘录](https://hypothes.is/users/pramodas)
 
-[![Black Dog 功能演示](docs/assets/black-dog-demo.gif)](docs/assets/black-dog-demo.mp4)
+> 原帖没有给出可核验的学生身份和考试记录。“48 小时”是作者的转述，不能据此判断黑狗的学习效果。
 
-点击上图或[这里](docs/assets/black-dog-demo.mp4)查看 MP4。演示依次展示 Materials、Thinking Map、Quiz、Result 与 History；PDF Reader 的三栏交互见下方截图，按需翻译不会把整份文献发送给模型。
+我做黑狗，想把这套学习方法放进一个能持续使用的工具里。上传自己的课件和论文，先整理出这门课的主要思路，沿着其中一个模型学下去，再通过做题看看哪里还需要补。
 
-## 项目简介
+### 思维模型指什么
 
-Black Dog 面向课程学习与知识复习，把传统的“看资料—做题—改错”流程组织成一个有状态的闭环：
+学一门新课时，概念和公式容易记成零散的条目。一个思维模型把它们放回具体问题中：这类问题该从哪里入手，哪些变量会影响结果，推理要经过哪些步骤，方法又有哪些适用条件。
 
-1. 上传或粘贴课程资料；
-2. 用 LLM 抽取 Thinking Map，并通过第二阶段批判过滤去重；
-3. 选择 Map 分支，生成学习步骤或 Question Plan；
-4. 按计划生成题目、校验题目结构并完成作答；
-5. 后端评分、诊断错因并更新 `LearnerProfile`；
-6. 下一轮根据薄弱知识点调整出题分布。
+黑狗按这样的模型组织学习。每个模型下面有相关概念、例题和资料来源，你可以选择一个分支，跟着步骤学习，也可以直接做题。做过的题会留在 History 中，供复盘和后续出题参考。
 
-它不是一个单轮问答壳，而是围绕 `Material → Map → Branch → Plan → Quiz → Result → Profile` 建立的数据闭环。
+资料阅读、模型学习和练习记录都在同一个工作区里。读论文卡在某一段时，可以选中它请黑狗助教解释；学到一个模型却不会用时，可以找黑狗导师看例题，再做一轮练习。
 
-PDF Reader 把“读论文”单独做成一个可验证的文本层工作区：左栏保留原始 PDF 的版面与可选择文字，中栏只展示主动请求的段落译文，右栏继续保留 Black Dog 阅读助教。选中同一页的一段文字后，浮层严格提供两个动作：`标注` 或 `翻译`。
+<!-- page -->
 
-## 核心功能
+## 黑狗的学习流程
 
-| 模块 | 能力 | 工程实现 |
-|---|---|---|
-| Materials | 粘贴文本或上传 TXT、MD、PPTX、DOCX、XLSX、PDF、图片 | 文件解析、文本切分、图片/扫描 PDF 多模态识别 |
-| PDF Reader | 文本型 PDF 三栏阅读、段落选区、标注、按需中译、选区问答 | PDF.js Canvas + Text Layer、比例坐标高亮、GLM 翻译缓存、SQLite Reader 记录 |
-| Thinking Map | 从资料中提炼思维模型、核心问题、前置知识、误区与题型策略 | GLM Stage 1 抽取 + Stage 2 批判过滤与去重 |
-| Learning Session | 按分支生成分步学习内容，支持历史恢复和 AI Tutor | 学习路径编排、步骤状态、微型检查题、上下文答疑 |
-| Quiz Plan | 根据题型、难度和薄弱点生成出题计划 | `focusWeakness` 调整概念覆盖比例 |
-| Quiz Generation | 生成选择、简答、分析与计算题 | JSON 校验、失败重试、非法题目丢弃；数值答案由后端重算 |
-| Result | 展示逐题评分、标准答案、解析与错因 | 规则评分 + LLM 辅助评分 |
-| History | 保存作答记录并展示分支/概念掌握度 | SQLite 持久化、`LearnerProfile` 增量更新 |
-| Auth | 注册、登录与接口保护 | JWT、bcryptjs、受保护的 `/api/*` 路由 |
-| Fallback | 无 Key 时仍可体验完整流程 | 自动切换到 mock 生成器 |
+黑狗用 AI 从上传的资料中整理思维模型。选定一个模型，就可以进入分步学习和练习。做题后的记录会存进学习画像，供下一轮出题参考。
 
-## 界面截图
+![黑狗学习系统：四个功能板块与练习反馈回路](docs/assets/black-dog-framework.png)
 
-### 1. 课程资料管理
+### 两个主要特点
 
-支持上传文件、粘贴资料、文件夹分类和资料预览。
+一个是按思维模型学。一个分支会讲清它解决什么问题、变量之间是什么关系，以及如何求解、何时适用。讲解和练习都围绕所选分支展开。
 
-![Materials 页面](docs/assets/black-dog-materials.jpg)
+另一个是做题与 History 之间的学习闭环。系统会记录各个模型和概念的作答表现；开启“薄弱点优先”后，出题时会参考这些记录，增加薄弱概念的题目。
 
-### 2. Thinking Map
+黑狗助教负责阅读时的选区答疑。黑狗导师则跟着当前模型和学习步骤回答问题，也会参考作答情况，帮助你复盘。
 
-真实 GLM 结果经过批判过滤后保留两个高质量分支；每个分支包含核心问题、模型解释、前置知识、常见误区、知识点和证据来源。
+<!-- page -->
 
-![Thinking Map 页面](docs/assets/black-dog-thinking-map.jpg)
+## 资料阅读和思维模型
 
-### 3. Quiz 与评分
+### 资料与阅读
 
-题目携带类型、难度、概念标签和分值。提交后展示逐题评分、标准答案、解析与错因。
+一门课的课件、教材、笔记和论文可以放在同一个文件夹里。你可以直接粘贴文字，也可以上传 PDF、PPTX、DOCX、XLSX、TXT、Markdown 或常见图片。黑狗从这些资料中提炼模型，学习时也会检索相关内容。
 
-| Quiz | Result |
-|---|---|
-| ![Quiz 页面](docs/assets/black-dog-quiz.jpg) | ![Result 页面](docs/assets/black-dog-result.jpg) |
+英文论文读到不懂的地方，可以直接选中那一段。PDF Reader 左边保留原文和原始版面，中间显示选中段落的译文，右边是黑狗助教。选区菜单有“标注”和“翻译”两个动作；需要解释术语或梳理论证时，可以接着问助教。
 
-### 4. History 与 LearnerProfile
+标注和译文会随页码、选区位置保存，方便回看。同一选区再次翻译时可以复用缓存。Reader 暂时只支持带原生文字层、可以直接选中文字的 PDF；扫描资料的识别属于另一条流程，扫描件不能在 Reader 里做选区阅读。
 
-系统按分支和知识点累计掌握度，并把近期薄弱点反馈到下一轮出题。
+### 思维模型
 
-![History 页面](docs/assets/black-dog-history.jpg)
+Thinking Map 会从资料中提炼候选模型，再筛选、合并重复的内容。每个模型对应一类问题。
 
-### 5. PDF Reader：原文 / 译文 / Black Dog
+| 模型中的内容 | 学习时可以弄清什么 |
+| --- | --- |
+| 核心问题 | 这套方法用来解决什么问题 |
+| 关键变量与关系机制 | 哪些因素影响结果，它们如何起作用 |
+| 解题路径 | 实际分析时，每一步怎么做 |
+| 前置知识与常见误区 | 需要先学什么，哪些地方容易弄错 |
+| 适用边界与资料依据 | 什么情况下适用，去哪里核对原文 |
 
-Reader 面向英文论文的局部理解，不做全文翻译：
+以贝叶斯更新为例（仅作结构示例，不代表预置课程或实测结果），可以从先验、证据和后验的关系入手，理解新信息怎样改变判断，再用例题检查有没有把条件概率的方向弄反。
 
-- 左侧使用 PDF.js 渲染原始页面与原生文字层，选区不会破坏原排版；
-- 中间仅追加用户点选的译文卡片，译文继承选区的衬线/无衬线、字号、粗细和行高；
-- 右侧可以围绕当前选区解释术语、梳理论证或继续追问；
-- 标注与译文都按页码和比例坐标保存，缩放后仍能对齐；相同选区命中缓存时不重复调用 GLM。
+同一文件夹中的模型可以生成由浅入深的学习顺序。如果要准备期末考试，也可以选择期末考试模式，按考点大纲组织内容。两种模式的说明见后文“两种学习模式”一节。
 
-![PDF Reader 三栏页面](docs/assets/black-dog-reader.jpg)
+<!-- page -->
 
-当前版本明确只支持**带原生文字层的 PDF**。扫描型 PDF 即使 Materials 的抽取链路可以走视觉识别，也不会被 Reader 当作可选文字文档打开；上传后会显示能力提示。
+## 分步学习、做题和复盘
 
-## 学习闭环
+### 引导式学习
 
-```mermaid
-flowchart TD
-    A[课程资料] --> B[解析与分块]
-    B --> C[Thinking Map 抽取]
-    C --> D[批判过滤与分支]
-    D --> E[学习步骤]
-    D --> F[Question Plan]
-    F --> G[题目生成与校验]
-    G --> H[作答与评分]
-    H --> I[(History)]
-    I --> J[LearnerProfile]
-    J -->|薄弱点反馈| F
-```
+选好模型后，先看它要解决的问题和图示，再学相关概念与核心机制。后面有例题、常见误区和微型检查题。遇到需要计算、编程或讨论案例的内容，学习步骤还可以加入公式推导、代码讲解或案例分析。
 
-关键设计：
+黑狗导师知道你选了哪个模型、正在看哪一步，也会参考相关资料和已有薄弱点。看不懂时，可以请它解释当前步骤、换个例子，或者指出容易混淆的地方。做完测验后，还能在结果页继续讨论本轮题目和自己的回答。
 
-- **证据驱动**：Map 分支保留资料来源，减少脱离课件的自由生成。
-- **先计划、后出题**：先确定题型、概念覆盖和难度，再生成具体题目。
-- **确定性兜底**：计算题的 `expectedResult` 由后端重新计算，避免直接信任模型算术结果。
-- **结构化容错**：支持直接 JSON、Markdown 代码块以及 `answer/content/data/output/result` 单字段包装。
-- **闭环个性化**：评分结果更新概念掌握度，后续 `focusWeakness` 优先覆盖近期薄弱点。
+学习进度会保存，下次可以接着学。过程中的微型检查题用于发现还没弄懂的概念，并生成后续练习建议。
 
-## 系统架构
+### 做题与 History
 
-| 层 | 技术 | 职责 |
-|---|---|---|
-| Frontend | React 19、TypeScript、Vite、React Router | 学习闭环 UI、KaTeX 公式渲染、JWT 状态管理 |
-| Backend | Node.js、Express、TypeScript | Auth、Materials、Maps、Quiz、Scoring、History、Learning API |
-| Storage | better-sqlite3 | 用户、资料、Map、Quiz、作答记录与学习画像 |
-| LLM | OpenRouter / 智谱 / DeepSeek 兼容 API | GPT-6.1 Sol（medium）与 Luna，兼容原有 GLM / DeepSeek |
-| Extraction | PDF.js、pdftotext/pdftoppm、Office XML | 课件提取；Reader 额外要求原生文字层 |
+你可以选择本轮要练的模型分支、题型、题量和难度。黑狗会先列出出题计划，确定目标和覆盖哪些概念，再生成题目。目前支持选择题、简答题、分析题和计算题。
 
-前端开发服务器将 `/api/*` 代理到 `http://localhost:3001`。后端统一封装 LLM Provider，业务服务不直接拼接远程请求。
+提交后，可以逐题查看得分、参考答案、解析和错因。回答和评分会保存到 History，学习画像则按模型分支和概念累计作答表现。掌握度根据已有作答表现估算，会随着新记录更新。
 
-## 快速开始
+复习时，可以先看哪些概念反复出错，回到对应模型补上解释，再做一轮练习。开启“薄弱点优先”后，系统会在下一轮出题计划里增加这些概念的题目。
 
-### 环境要求
+### 开始使用
 
-- Node.js 20 LTS 或 22 LTS（64 位）
-- npm 9+
-- 端口 `5173`、`3001` 可用
-- 可选：Poppler，用于 `pdftotext` / `pdftoppm`
+1. 新建课程文件夹，上传课件、教材或论文。需要逐段阅读时，进入 PDF Reader。
+2. 生成 Thinking Map，查看各个模型的核心问题、前置知识和来源，选一个分支开始。
+3. 跟着步骤看图示与例题，有问题就问黑狗导师，然后完成微型检查和一轮测验。
+4. 查看结果和 History，回看薄弱概念所在的模型，再安排下一轮练习。
 
-### 1. 安装依赖
+<!-- page -->
+
+## 两种学习模式
+
+想尽快看懂一个领域，可以从思维专家模式开始；已有明确的考试范围，就用期末考试模式安排复习。
+
+![黑狗的两种模式：思维专家模式与期末考试模式，共用讲解、练习和 History 回路](docs/assets/black-dog-modes.png)
+
+### 思维专家模式
+
+从课件、教材或论文中找出这个领域反复要解决的问题，再整理专家处理这类问题时关注的变量、机制和分析步骤。黑狗会筛选候选模型、合并重复内容，让你先看清主要思路，再选一个模型深入学习。
+
+比如读 Cache 相关资料，可以追问：为什么它能加快访问？什么情况下提速不明显？再把命中率、访问代价和局部性联系起来，用例题检查自己会不会分析。
+
+### 期末考试模式
+
+把考试大纲、老师划的重点或真题资料交给黑狗，先整理出一份可以编辑的考点大纲。确认范围后，黑狗按模块安排复习，保留具体考点、考法和得分点。课程资料用于补充定义与解释，后续讲解和出题围绕这份大纲展开。
+
+<!-- page -->
+
+## 两种模式怎么用
+
+| 对比项 | 思维专家模式 | 期末考试模式 |
+| --- | --- | --- |
+| 从哪里开始 | 课件、教材、论文 | 课程资料，加上你确认过的考点大纲 |
+| 怎样组织 | 围绕核心问题筛选模型，合并重复内容 | 按大纲拆分模块，保留考点和得分点 |
+| 讲解重点 | 变量关系、作用机制、解题路径和适用边界 | 把考点对应到讲解与例题，查找遗漏并尝试补讲 |
+| 练习安排 | 围绕当前模型检查理解和应用 | 围绕当前模块考点出题，可按考试题型和题量配置 |
+
+### 准备期末资料
+
+1. 先上传课程资料。在期末考试模式中，补充老师的考试大纲、重点文档或真题，也可以直接写明哪些内容考、哪些不考。
+2. 生成大纲后，检查范围、来源和缺失的信息，再修改确认。已有 Markdown 大纲时，可以直接导入 `.md` 文件。“AI 生成大纲”需要配置可用的模型服务。
+3. 设置选择、简答、分析、计算题的题量，再生成考试地图。进入某个模块学习时，可以查看考点将在哪一步讲解；做题前也能调整题型、题量和难度。
+
+### 选好模式以后
+
+两种模式都可以使用黑狗导师、分步讲解、例题、微型检查和 History。做完题后回看错因，再开启“薄弱点优先”安排练习。期末模式默认按考试题型组织练习；已有学习步骤给出的练习建议时，会优先沿用该建议。
+
+思维专家模式在当前界面中叫“思维模型模式”。刚开始学一门课时，可以先用它弄清主要思路；临近期末，再根据老师给出的范围生成考试地图。
+
+> 生成的大纲和讲解仍需核对。考点覆盖检查主要看相关内容是否被提及，会尝试补讲遗漏，但不能保证每个考点都讲得充分。自动标出的重点，也要对照老师要求或题目来源确认。
+<!-- page -->
+
+## 本地运行
+
+需要 Node.js 22.12+、npm 9+。在项目根目录安装依赖，并复制配置模板：
 
 ```bash
-cd black-dog-release
 npm ci --prefix backend
 npm ci --prefix frontend
-```
-
-### 2. 配置环境变量
-
-```bash
 cp backend/.env.example backend/.env
 ```
 
-自行编辑 `backend/.env`，支持 DeepSeek、GLM 和 OpenRouter GPT。默认使用 OpenRouter，只需填入 `OPENROUTER_API_KEY`：
+Windows 用户可以手动复制配置文件，重命名为 `.env`。在 `backend/.env` 中选择 `LLM_PROVIDER`，按模板填写 API Key 和模型配置。项目支持 OpenRouter、GLM 和 DeepSeek；调用真实模型需要有效配置。
 
-```dotenv
-LLM_PROVIDER=openrouter
-OPENROUTER_API_KEY=你的_OpenRouter_API_key
-OPENROUTER_CHAT_MODEL=openai/gpt-6.1-sol
-OPENROUTER_LIGHT_MODEL=openai/gpt-6-luna
-OPENROUTER_REASONING_EFFORT=medium
-```
-
-学习步骤、图片识别、出题、评分和导师对话默认使用 GPT-6.1 Sol；思维导图默认使用 Luna。各任务可单独覆盖模型，详见 [GPT / OpenRouter 接入](docs/GPT接入.md)。
-配置修改后需重启后端；`backend/.env.local` 中的同名变量会优先于 `backend/.env`。
-
-### 3. 启动
-
-macOS / Linux：
+打开两个终端，分别启动后端和前端：
 
 ```bash
-chmod +x start.sh
-./start.sh
+npm run dev --prefix backend
+npm run dev --prefix frontend
 ```
 
-Windows：
+启动后，在浏览器打开 [http://localhost:5173](http://localhost:5173)。后端默认端口是 3001。详细配置见仓库中的 `docs/GPT接入.md`、`docs/GLM接入.md`、`docs/deepseek接入.md` 和 `docs/WINDOWS_SETUP.md`。
 
-```bat
-start.bat
-```
+### 语言设置
 
-也可以分别启动：
+登录页和侧栏底部可以选择中文或 English，浏览器会记住选择。首次访问时，英文浏览器默认使用英文，其他语言默认中文。界面和新生成的讲解、题目、反馈及导师回答会跟随所选语言，已保存的资料与记录保留原文。PDF 译文也跟随所选语言，中英文缓存分别保存。英文内容生成需要有效的模型连接；讲解或出题失败时会提示重试。
 
-```bash
-cd backend && npm run dev
-cd frontend && npm run dev
-```
+### 使用时留意
 
-启动后访问：
+生成的模型解释、题目和评分仍需要对照原始资料核对。薄弱点建议依赖已有作答记录，Reader 对 PDF 文字层的要求见“资料与阅读”。
 
-- Web：`http://localhost:5173`
-- Health Check：`http://localhost:3001/api/health`
+### 故事来源
 
-Windows 的原生依赖与 Poppler 配置见 [Windows 安装指南](docs/WINDOWS_SETUP.md)。
+[1] Ihtesham Ali，X，2026-03-07：[原始帖子](https://x.com/ihtesham2005/status/2030214970353602806)。[Hypothesis 当日摘录](https://hypothes.is/users/pramodas) 保存了帖子文字。
 
-## GLM 配置与成本保护
-
-产品运行时使用智谱开放平台通用端点：
-
-```text
-https://open.bigmodel.cn/api/paas/v4
-```
-
-`https://api.z.ai/api/coding/paas/v4` 面向 GLM Coding Plan，不应替代本项目的通用产品 API。
-
-| 变量 | 示例值 | 说明 |
-|---|---|---|
-| `BIGMODEL_CHAT_MODEL` | `glm-5.3-flash` | 文本任务默认模型 |
-| `BIGMODEL_VISION_MODEL` | `glm-5.3-flash` | 图片与扫描资料识别 |
-| `BIGMODEL_MAP_MODEL` | `glm-5.3-flash` | Map 抽取与过滤 |
-| `BIGMODEL_QUIZ_MODEL` | `glm-5.3-flash` | Plan、出题与辅助评分 |
-| `BIGMODEL_LEARNING_MODEL` | `glm-5.3-flash` | 学习步骤与路径编排 |
-| `BIGMODEL_TUTOR_MODEL` | `glm-5.3-flash` | AI Tutor |
-| `GLM_MAX_RETRIES` | `0` 或 `1` | 首次失败后的最大重试次数 |
-| `GLM_MAX_REQUESTS_PER_PROCESS` | `4` | 当前进程的真实请求硬上限；`0` 表示禁止调用 |
-| `GLM_MAX_OUTPUT_TOKENS` | `4096` | 单次最大输出，限制最坏成本 |
-| `GLM_REASONING_EFFORT` | `low` | 思考档位：`low` / `high` / `max` |
-
-请求预算是**进程级保护**，后端重启后会重新计数；多实例生产环境需要使用共享配额、网关或计费告警，不能只依赖这一层。
-
-官方参考：
-
-- [GLM-5.3-Flash 模型说明](https://docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash)
-- [智谱模型价格](https://docs.bigmodel.cn/cn/guide/start/pricing)
-- [API 错误码](https://docs.bigmodel.cn/cn/api/api-code)
-
-## 支持的资料格式
-
-| 类型 | 提取方式 |
-|---|---|
-| TXT / MD | 直接读取文本 |
-| PPTX / DOCX / XLSX | 解压 Office XML 并提取文本；PPTX 可对内嵌图片补充视觉识别 |
-| PDF | Materials 仍可用 `pdftotext` / `pdfjs`，必要时转图交给 GLM；PDF Reader 仅接受可选择的原生文字层 |
-| PNG / JPG / JPEG / GIF / WEBP / BMP / TIFF | `glm-5.3-flash` 原生多模态识别 |
-| DOC | macOS 可用 `textutil`；其他平台建议先转 DOCX |
-
-## API 模块
-
-除 `/api/auth/*` 与 `/api/health` 外，其余接口默认需要 JWT：
-
-| 前缀 | 职责 |
-|---|---|
-| `/api/auth` | 注册、登录、当前用户 |
-| `/api/materials` | 资料创建、上传、移动、删除与查询 |
-| `/api/materials/:id/source` | 按用户权限流式读取已保存的原始 PDF |
-| `/api/materials/:id/reader/*` | Reader 标注、选区翻译、翻译缓存、选区问答与记录删除 |
-| `/api/folders` | 学科文件夹与学习路径 |
-| `/api/maps` | Map 生成任务、查询、更新与删除 |
-| `/api/learning` | Learning Session、微型检查题与 Tutor |
-| `/api/quiz` | Plan、题目生成、Session、提交与结果 |
-| `/api/history` | 作答历史与 LearnerProfile |
-
-## 项目结构
-
-```text
-black-dog-release/
-├── frontend/
-│   ├── src/
-│   │   ├── api/                 # API 与只读展示适配层
-│   │   ├── auth/                # JWT 登录状态
-│   │   ├── components/          # 通用 UI
-│   │   ├── pages/               # Materials / Map / Learn / Quiz / Result / History
-│   │   ├── store/               # 应用状态与闭环动作
-│   │   └── types/
-│   └── public/                  # Black Dog 品牌资源
-├── backend/
-│   ├── src/
-│   │   ├── auth/                # JWT 与密码哈希
-│   │   ├── db/                  # SQLite 与 Repository
-│   │   ├── routes/              # Express 路由
-│   │   └── services/
-│   │       ├── llm/             # GLM / DeepSeek / OpenRouter Provider 与成本保护
-│   │       ├── materials/       # 多格式资料提取与 PDF 原生文字层检查
-│   │       ├── maps/            # Map 抽取、过滤与批处理
-│   │       ├── learning/        # 学习路径、步骤与 Tutor
-│   │       ├── quiz/            # Plan、出题、验证
-│   │       ├── scoring/         # 评分
-│   │       └── history/         # 学习画像更新
-│   ├── scripts/                 # ingest 与自测脚本
-│   └── data/                    # SQLite 运行数据
-├── docs/
-│   ├── assets/                  # README 截图与演示视频
-│   ├── GLM接入.md
-│   ├── WINDOWS_SETUP.md
-│   └── 学习闭环详解.md
-├── start.sh
-└── start.bat
-```
-
-## 进一步阅读
-
-- [GLM 接入、错误处理与成本控制](docs/GLM接入.md)
-- [完整学习闭环与数据结构](docs/学习闭环详解.md)
-- [Windows 环境复现](docs/WINDOWS_SETUP.md)
-- [设计系统](docs/design-system.md)

@@ -7,6 +7,7 @@
 //   auto     → DeepSeek → GLM → OpenRouter
 //  - 无 key → StubLlmClient（抛错让上层降级到 mock 生成器）
 // =====================================================
+import { withOutputLanguage, localText } from "../../i18n/language";
 import "./env"; // side-effect: load .env before reading process.env
 import { createGlmClientFromEnv } from "./glmClient";
 import { createDeepSeekClientFromEnv } from "./deepseekClient";
@@ -24,7 +25,7 @@ export interface LlmClient {
 export class StubLlmClient implements LlmClient {
   async completeJson(_system: string, _user: string): Promise<unknown> {
     throw new Error(
-      "StubLlmClient: 未配置任何 LLM Provider（DEEPSEEK_API_KEY / BIGMODEL_API_KEY / OPENROUTER_API_KEY 均未设置），LLM 不可用，使用 mock 路径。",
+      localText("StubLlmClient: 未配置任何 LLM Provider（DEEPSEEK_API_KEY / BIGMODEL_API_KEY / OPENROUTER_API_KEY 均未设置），LLM 不可用，使用 mock 路径。", "No model provider is configured. Set a valid API key in backend/.env and restart the backend."),
     );
   }
 }
@@ -105,7 +106,7 @@ function pickClient(): LlmClient {
   return new StubLlmClient();
 }
 
-export const llmClient: LlmClient = pickClient();
+export const llmClient: LlmClient = withOutputLanguage(pickClient());
 
 // ---- 按用途区分的客户端（同一 provider，不同模型）----
 // 各 purpose 读当前活跃 provider 的独立 env 变量。
@@ -156,25 +157,25 @@ function pickClientForPurpose(
 }
 
 /** Map 抽取：思维模型/考试 Map/考点大纲/Map 过滤去重 */
-export const llmForMaps: LlmClient = pickClientForPurpose(
+export const llmForMaps: LlmClient = withOutputLanguage(pickClientForPurpose(
   "Maps",
   "BIGMODEL_MAP_MODEL",
-);
+));
 /** Quiz 出题与评分：题库生成、Question Plan、scoring、micro_check 评分 */
-export const llmForQuiz: LlmClient = pickClientForPurpose(
+export const llmForQuiz: LlmClient = withOutputLanguage(pickClientForPurpose(
   "Quiz",
   "BIGMODEL_QUIZ_MODEL",
-);
+));
 /** Learning Session：学习步骤生成、学习路径编排 */
-export const llmForLearning: LlmClient = pickClientForPurpose(
+export const llmForLearning: LlmClient = withOutputLanguage(pickClientForPurpose(
   "Learning",
   "BIGMODEL_LEARNING_MODEL",
-);
+));
 /** AI Tutor：聊天对话、答疑、引导 */
-export const llmForTutor: LlmClient = pickClientForPurpose(
+export const llmForTutor: LlmClient = withOutputLanguage(pickClientForPurpose(
   "Tutor",
   "BIGMODEL_TUTOR_MODEL",
-);
+));
 
 export function isLlmAvailable(): boolean {
   return activeProviderName !== "stub";
