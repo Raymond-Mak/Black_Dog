@@ -174,3 +174,6 @@ Thinking Map 会从资料中提炼候选模型，再筛选、合并重复的内�
 
 [1] Ihtesham Ali，X，2026-03-07：[原始帖子](https://x.com/ihtesham2005/status/2030214970353602806)。[Hypothesis 当日摘录](https://hypothes.is/users/pramodas) 保存了帖子文字。
 
+## 特别鸣谢
+
+张女士。

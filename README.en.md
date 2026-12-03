@@ -162,3 +162,7 @@ The Chinese interface calls Expert Mental Models mode “思维模型模式”. 
 ### Story source
 
 [1] Ihtesham Ali, X, March 7, 2026: [original post](https://x.com/ihtesham2005/status/2030214970353602806). A [Hypothesis excerpt](https://hypothes.is/users/pramodas) saved that day preserves the post's text.
+
+## Special Thanks
+
+Miss Zhang
