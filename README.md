@@ -2,7 +2,7 @@
   <img src="frontend/public/black-dog.png" width="128" alt="Black Dog mascot" />
 </p>
 
-<h1 align="center">Black Dog · AI Learning Helper</h1>
+<h1 align="center">黑狗：专家思维模型驱动的 AI 闭环学习系统</h1>
 
 <p align="center">
   把课程资料转换为可阅读、可学习、可测验、可诊断、可持续强化的 AI 学习闭环。

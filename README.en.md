@@ -2,7 +2,7 @@
   <img src="frontend/public/black-dog.png" width="128" alt="Black Dog mascot" />
 </p>
 
-<h1 align="center">Black Dog · AI Learning Helper</h1>
+<h1 align="center">Black Dog: Expert Mental Models × AI-Powered Learning Loops</h1>
 
 <p align="center">
   Turn course materials into an AI learning loop for reading, studying, practice, diagnosis, and continued improvement.
