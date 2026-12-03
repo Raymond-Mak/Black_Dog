@@ -5,10 +5,6 @@
 <h1 align="center">Black Dog: Expert Mental Models × AI-Powered Learning Loops</h1>
 
 <p align="center">
-  Turn course materials into an AI learning loop for reading, studying, practice, diagnosis, and continued improvement.
-</p>
-
-<p align="center">
   <img alt="Node.js 22.12+" src="https://img.shields.io/badge/Node.js-22.12%2B-339933?logo=nodedotjs&logoColor=white" />
   <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Full--stack-3178C6?logo=typescript&logoColor=white" />
@@ -16,15 +12,7 @@
   <img alt="SQLite" src="https://img.shields.io/badge/Storage-SQLite-003B57?logo=sqlite&logoColor=white" />
 </p>
 
-<p align="center">
-  <a href="docs/assets/black-dog-demo.mp4">15-second demo</a>
-  ·
-  <a href="docs/GLM接入.md">GLM setup</a>
-  ·
-  <a href="docs/学习闭环详解.md">Learning loop design</a>
-</p>
-
-[中文](README.md) | English
+English | [中文](README.zh-CN.md)
 
 ## Why I built Black Dog
 
@@ -45,6 +33,27 @@ When you start a course, definitions and formulas can feel disconnected. A menta
 Each model in Black Dog has related concepts, examples and source references. Choose a branch for guided study or go straight to practice. Your answers stay in History so you can review them and use them to plan later quizzes.
 
 Reading and practice share the same workspace. If a paragraph in a paper is unclear, select it and ask Black Dog Assistant. If you understand a model but cannot apply it, work through an example with Black Dog Tutor, then try a few questions.
+
+## Run locally
+
+Use Node.js 22.12 or later and npm 9 or later. Install dependencies from the project root and copy the configuration template:
+
+```bash
+npm ci --prefix backend
+npm ci --prefix frontend
+cp backend/.env.example backend/.env
+```
+
+On Windows, you can copy the file manually and rename it to `.env`. In `backend/.env`, choose `LLM_PROVIDER` and fill in the API key and model settings. The project supports OpenRouter, GLM and DeepSeek. Generating content with a real model requires valid credentials.
+
+Open two terminals and start the backend and frontend separately:
+
+```bash
+npm run dev --prefix backend
+npm run dev --prefix frontend
+```
+
+Open [http://localhost:5173](http://localhost:5173). The backend uses port 3001 by default. Configuration notes are in [OpenRouter/GPT setup](docs/GPT接入.md), [GLM setup](docs/GLM接入.md), [DeepSeek setup](docs/deepseek接入.md) and [Windows setup](docs/WINDOWS_SETUP.md). Those detailed guides are currently in Chinese.
 
 ## How learning works
 
@@ -84,7 +93,7 @@ Thinking Map drafts candidate models from the materials, then reviews them and m
 
 For example, a model of Bayesian updating could start with the relationship between prior belief, evidence and posterior belief. A worked example could then check whether you have reversed the direction of a conditional probability. This is an illustration of the structure, not a built-in course or a measured result.
 
-You can generate a suggested study order for the models in a folder. If you have an exam outline, Final Exam mode can organize study around that scope instead. 
+You can generate a suggested study order for the models in a folder. If you have an exam outline, Final Exam mode can organize study around that scope instead.
 
 ## Guided study, practice and review
 
@@ -149,27 +158,6 @@ Both modes include Black Dog Tutor, guided explanations, examples, quick checks 
 The Chinese interface calls Expert Mental Models mode “思维模型模式”. You can use it when first studying a course, then create an exam map from your teacher's outline as finals approach.
 
 > Check generated outlines and explanations against the sources. Coverage checks look for mentions of topics and attempt to fill omissions; they do not establish that every topic has been taught thoroughly. Confirm suggested priorities against your teacher's requirements or the source questions.
-
-## Run locally
-
-Use Node.js 22.12 or later and npm 9 or later. Install dependencies from the project root and copy the configuration template:
-
-```bash
-npm ci --prefix backend
-npm ci --prefix frontend
-cp backend/.env.example backend/.env
-```
-
-On Windows, you can copy the file manually and rename it to `.env`. In `backend/.env`, choose `LLM_PROVIDER` and fill in the API key and model settings. The project supports OpenRouter, GLM and DeepSeek. Generating content with a real model requires valid credentials.
-
-Open two terminals and start the backend and frontend separately:
-
-```bash
-npm run dev --prefix backend
-npm run dev --prefix frontend
-```
-
-Open [http://localhost:5173](http://localhost:5173). The backend uses port 3001 by default. Configuration notes are in [OpenRouter/GPT setup](docs/GPT接入.md), [GLM setup](docs/GLM接入.md), [DeepSeek setup](docs/deepseek接入.md) and [Windows setup](docs/WINDOWS_SETUP.md). Those detailed guides are currently in Chinese.
 
 ### Story source
 
