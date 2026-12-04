@@ -165,4 +165,6 @@ The Chinese interface calls Expert Mental Models mode “思维模型模式”. 
 
 ## Special Thanks
 
-Miss Zhang
+Miss Zhang & the Real Black Dog
+
+<img src="docs/assets/THE_REAL_BLACKDOG.jpg" width="480" alt="The real Black Dog" />

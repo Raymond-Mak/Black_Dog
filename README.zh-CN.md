@@ -176,4 +176,6 @@ Thinking Map 会从资料中提炼候选模型，再筛选、合并重复的内�
 
 ## 特别鸣谢
 
-张女士
+张女士 & 真正的黑狗
+
+<img src="docs/assets/THE_REAL_BLACKDOG.jpg" width="480" alt="真正的黑狗" />
